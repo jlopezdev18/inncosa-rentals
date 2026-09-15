@@ -1,53 +1,79 @@
 # Inncosa Rentas
 
-Aplicación PWA para controlar rentas de máquinas y equipos de Ferretería Inncosa.
+Aplicacion PWA para controlar rentas de maquinas y equipos de Ferreteria Inncosa.
 
 ## Estado del proyecto
 
-Fase actual: **MVP-005 - Crear frontend Next.js base - completado**.
+Fase actual: **MVP-004 - Crear backend Spring Boot base - en progreso**.
 
-Todavía no se ha escrito código, no se han instalado dependencias y no se han creado recursos de AWS.
+Ya existe una estructura base de monorepo, una base de frontend Next.js y una base de backend Spring Boot. No se han creado recursos de AWS.
 
 ## Alcance aprobado del MVP
 
-El MVP permitirá operar el flujo principal de rentas con conexión a internet:
+El MVP permitira operar el flujo principal de rentas con conexion a internet:
 
-- Autenticación con Amazon Cognito.
+- Autenticacion con Amazon Cognito.
 - Roles iniciales: `ADMIN` y `EMPLOYEE`.
-- Gestión de máquinas con código automático.
-- Gestión de clientes.
-- Rentas con una o varias máquinas.
-- Precio manual por máquina rentada.
-- Validación de disponibilidad en backend.
+- Gestion de maquinas con codigo automatico.
+- Gestion de clientes.
+- Rentas con una o varias maquinas.
+- Precio manual por maquina rentada.
+- Validacion de disponibilidad en backend.
 - Extensiones con historial y posible costo adicional.
 - Pagos anticipados, parciales y posteriores.
-- Cálculo de saldos.
+- Calculo de saldos.
 - Entregas y devoluciones.
-- Notas fechadas por máquina y por renta.
+- Notas fechadas por maquina y por renta.
 - Calendario individual y calendario general.
-- Fotografías privadas con S3 o MinIO en local.
-- Auditoría de acciones importantes.
-- Reportes básicos en pantalla.
+- Fotografias privadas con S3 o MinIO en local.
+- Auditoria de acciones importantes.
+- Reportes basicos en pantalla.
 - PWA instalable.
 - Notificaciones push.
-- Pruebas y documentación.
-- Despliegue serverless en AWS, solo después de autorización explícita.
+- Pruebas y documentacion.
+- Despliegue serverless en AWS, solo despues de autorizacion explicita.
 
 ## Arquitectura objetivo
 
 ```text
 Next.js PWA
-    ↓
+    |
 API Gateway HTTP API
-    ↓
+    |
 Java + Spring Boot en AWS Lambda
-    ↓
+    |
 Aurora DSQL + Amazon S3
 ```
 
-El backend será un monolito modular. No se usarán microservicios para el MVP.
+El backend sera un monolito modular. No se usaran microservicios para el MVP.
 
-## Documentación
+## Comandos locales
+
+Frontend:
+
+```powershell
+cd frontend
+npm run dev
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Backend:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy verbosos. Para evitarlo durante pruebas locales:
+
+```powershell
+.\mvnw.cmd "-Ddebug=false" test
+```
+
+## Documentacion
 
 - [Requerimientos](docs/requirements.md)
 - [Arquitectura](docs/architecture.md)
@@ -65,27 +91,27 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 
 ## Plan visible
 
-1. Confirmación de requerimientos - aprobada.
-2. Configuración de Linear - completada.
-3. Instalación y verificación de herramientas - pendiente.
-4. Arquitectura y modelo de datos - pendiente.
-5. Diseño de la API - pendiente.
-6. Creación del repositorio - estructura base completada con `MVP-002`.
+1. Confirmacion de requerimientos - aprobada.
+2. Configuracion de Linear - completada.
+3. Instalacion y verificacion de herramientas - pendiente.
+4. Arquitectura y modelo de datos - en progreso con `MVP-004`.
+5. Diseno de la API - pendiente.
+6. Creacion del repositorio - estructura base completada con `MVP-002`.
 7. Docker Compose, PostgreSQL y MinIO - pendiente.
-8. Fundamentos del backend - pendiente.
-9. Fundamentos del frontend con Mantine - pendiente.
-10. Autenticación y roles - pendiente.
-11. Clientes y máquinas - pendiente.
+8. Fundamentos del backend - base creada con `MVP-004`.
+9. Fundamentos del frontend con Mantine - base creada con `MVP-005`.
+10. Autenticacion y roles - pendiente.
+11. Clientes y maquinas - pendiente.
 12. Rentas y disponibilidad - pendiente.
 13. Extensiones - pendiente.
 14. Pagos y saldos - pendiente.
-15. Notas y auditoría - pendiente.
+15. Notas y auditoria - pendiente.
 16. Calendarios - pendiente.
-17. Fotografías - pendiente.
+17. Fotografias - pendiente.
 18. Reportes - pendiente.
 19. Pruebas completas - pendiente.
 20. Infraestructura con AWS SAM - pendiente.
 21. Presupuestos y alertas - pendiente.
 22. Despliegue en AWS - pendiente.
-23. PWA y funcionamiento sin conexión - pendiente.
-24. Seguridad, costos y documentación final - pendiente.
+23. PWA y funcionamiento sin conexion - pendiente.
+24. Seguridad, costos y documentacion final - pendiente.

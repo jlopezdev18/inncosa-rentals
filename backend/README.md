@@ -2,21 +2,26 @@
 
 API principal de Inncosa Rentas.
 
-Tecnologías aprobadas para esta carpeta:
+## Stack base
 
-- Java 21.
-- Spring Boot.
-- Maven.
-- Spring Web.
+- Java 21 como version objetivo de compilacion.
+- Spring Boot 4.1.1.
+- Maven Wrapper 3.3.4.
+- Spring Web MVC.
 - Spring Validation.
 - Spring Security.
-- OAuth2 Resource Server.
-- PostgreSQL local.
-- Aurora DSQL en AWS, sujeto a verificación de compatibilidad.
+- OAuth2 Resource Server, listo para configurar JWT con Cognito en una fase posterior.
+- Spring Boot Actuator para salud operacional.
+- springdoc-openapi para OpenAPI/Swagger.
+- JUnit para pruebas.
 
-El backend será un monolito modular y será la fuente principal de las reglas del negocio.
+No usamos Lombok al inicio para aprender claramente constructores, records, dependencias e inyeccion de beans en Java.
 
-Módulos previstos:
+## Requisito local
+
+La maquina tiene Java 23 instalado. El proyecto compila con `release 21`, por lo que genera bytecode compatible con Java 21. En la fase de herramientas dejaremos recomendado instalar o configurar JDK 21 para alinear desarrollo, CI y Lambda.
+
+## Modulos previstos
 
 - `auth`
 - `users`
@@ -29,4 +34,45 @@ Módulos previstos:
 - `calendar`
 - `reports`
 - `audit`
+- `shared`
 
+Cada modulo usara una estructura sencilla cuando lo implementemos:
+
+```text
+controller
+service
+domain
+repository
+dto
+mapper
+```
+
+## Perfiles
+
+- `local`: desarrollo local.
+- `test`: pruebas automatizadas.
+- `aws`: despliegue en AWS.
+
+## Endpoints actuales
+
+- `GET /api/v1/health`: salud propia de la API.
+- `GET /actuator/health`: salud de Spring Boot Actuator.
+- `GET /v3/api-docs`: especificacion OpenAPI.
+- `GET /swagger-ui.html`: interfaz Swagger UI.
+
+## Comandos
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Si hay una variable de entorno `DEBUG` en Windows, puede activar logs muy verbosos de Spring Boot. Para pruebas locales se puede forzar:
+
+```powershell
+.\mvnw.cmd "-Ddebug=false" test
+```
+
+## Seguridad actual
+
+Solo se permiten publicamente health checks y documentacion local de API. Todo lo demas queda bloqueado por defecto hasta implementar Cognito/JWT en `MVP-010`.
