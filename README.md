@@ -49,6 +49,41 @@ El backend sera un monolito modular. No se usaran microservicios para el MVP.
 
 ## Comandos locales
 
+Infraestructura local con Docker:
+
+```powershell
+copy .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+Verificaciones rapidas:
+
+```powershell
+docker compose exec postgres pg_isready -U inncosa -d inncosa_rentals
+Invoke-WebRequest http://localhost:9000/minio/health/live
+```
+
+Consola de MinIO:
+
+```text
+http://localhost:9001
+```
+
+Usuario y password locales: los valores de `MINIO_ACCESS_KEY` y `MINIO_SECRET_KEY` en `.env`.
+
+Para apagar los servicios sin borrar datos:
+
+```powershell
+docker compose down
+```
+
+Para apagar y borrar los volumenes locales de PostgreSQL y MinIO:
+
+```powershell
+docker compose down -v
+```
+
 Frontend:
 
 ```powershell
@@ -81,6 +116,7 @@ Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy ve
 - [API](docs/api.md)
 - [Costos AWS](docs/aws-costs.md)
 - [Despliegue](docs/deployment.md)
+- [Desarrollo local](docs/local-development.md)
 - [Backlog de Linear](docs/linear-backlog.md)
 - [Notas de aprendizaje](docs/learning-notes.md)
 - [Decisiones](docs/decisions/)
@@ -97,7 +133,7 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 4. Arquitectura y modelo de datos - en progreso con `MVP-004`.
 5. Diseno de la API - pendiente.
 6. Creacion del repositorio - estructura base completada con `MVP-002`.
-7. Docker Compose, PostgreSQL y MinIO - pendiente.
+7. Docker Compose, PostgreSQL y MinIO - implementado localmente, pendiente de PR/revision.
 8. Fundamentos del backend - base creada con `MVP-004`.
 9. Fundamentos del frontend con Mantine - base creada con `MVP-005`.
 10. Autenticacion y roles - pendiente.

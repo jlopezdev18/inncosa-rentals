@@ -139,3 +139,38 @@ Crear una base minima del backend con Java, Spring Boot, Maven, perfiles, seguri
 ### Nota operativa
 
 En esta maquina existe una variable de entorno `DEBUG=WARN`. Spring Boot la interpreta como modo debug y por eso imprime logs muy verbosos. Para pruebas locales se puede usar `-Ddebug=false`; en AWS no configuraremos esa variable.
+
+## MVP-003 - Docker Compose local
+
+Estado: implementado localmente, pendiente de PR/revision.
+
+### Objetivo
+
+Levantar PostgreSQL y MinIO con Docker Compose para que el desarrollo local tenga servicios reales sin depender de AWS.
+
+### Que hicimos
+
+- Agregamos `docker-compose.yml` en la raiz del repositorio.
+- Configuramos PostgreSQL con base de datos, usuario, password, puerto y volumen persistente.
+- Configuramos MinIO con API S3 local, consola web, volumen persistente y bucket inicial.
+- Documentamos comandos de arranque, verificacion y apagado.
+- Ampliamos `.env.example` con puertos y URL de consola de MinIO.
+
+### Que aprendimos
+
+- Docker Compose describe varios servicios locales en un solo archivo.
+- Los volumenes (`postgres-data` y `minio-data`) conservan datos aunque se apaguen los contenedores.
+- Los health checks ayudan a saber si un servicio esta listo para recibir conexiones.
+- MinIO usa API compatible con S3, por eso sirve para desarrollar fotografias localmente antes de crear buckets reales en AWS.
+- `.env.example` documenta valores esperados, pero las credenciales reales o personales deben vivir en `.env`.
+
+### Verificacion
+
+- `docker compose config`: valida correctamente la configuracion final de Compose.
+- `docker compose up -d`: levanta PostgreSQL, MinIO y crea el bucket local.
+- `docker compose exec postgres pg_isready -U inncosa -d inncosa_rentals`: confirma que PostgreSQL acepta conexiones.
+- `Invoke-WebRequest http://localhost:9000/minio/health/live`: confirma que MinIO responde.
+
+### Nota operativa
+
+En esta maquina el puerto `5432` ya estaba ocupado, asi que PostgreSQL se publica en `localhost:5433` y mantiene `5432` solo dentro del contenedor.
