@@ -56,6 +56,12 @@ mapper
 ## Endpoints actuales
 
 - `GET /api/v1/health`: salud propia de la API.
+- `POST /api/v1/equipment`: crea una maquina.
+- `GET /api/v1/equipment`: lista maquinas.
+- `GET /api/v1/equipment/{id}`: obtiene una maquina.
+- `PUT /api/v1/equipment/{id}`: edita una maquina.
+- `PATCH /api/v1/equipment/{id}/status`: cambia estado.
+- `DELETE /api/v1/equipment/{id}`: marca `INACTIVE`.
 - `GET /actuator/health`: salud de Spring Boot Actuator.
 - `GET /v3/api-docs`: especificacion OpenAPI.
 - `GET /swagger-ui.html`: interfaz Swagger UI.
@@ -75,4 +81,4 @@ Si hay una variable de entorno `DEBUG` en Windows, puede activar logs muy verbos
 
 ## Seguridad actual
 
-Solo se permiten publicamente health checks y documentacion local de API. Todo lo demas queda bloqueado por defecto hasta implementar Cognito/JWT en `MVP-010`.
+Solo se permiten publicamente health checks y documentacion local de API. La API de maquinas tambien queda habilitada en perfiles `local` y `test` para desarrollo. En `aws`, los endpoints de negocio quedan bloqueados hasta implementar Cognito/JWT en `MVP-010`.

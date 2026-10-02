@@ -1,2 +1,16 @@
 app:
   environment: local
+  security:
+    public-equipment-api: true
+
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/inncosa_rentals}
+    username: ${POSTGRES_USER:inncosa}
+    password: ${POSTGRES_PASSWORD:change-me-local-only}
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
