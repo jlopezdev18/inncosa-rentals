@@ -8,6 +8,7 @@ import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import type { Metadata } from 'next';
 
 import { AppProviders } from '@/components/app-providers/app-providers';
+import { OperatingShell } from '@/components/operating-shell/operating-shell';
 
 export const metadata: Metadata = {
   title: 'Inncosa Rentas',
@@ -25,7 +26,7 @@ export default function RootLayout({
         <ColorSchemeScript defaultColorScheme="light" />
       </head>
       <body>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders><OperatingShell>{children}</OperatingShell></AppProviders>
       </body>
     </html>
   );

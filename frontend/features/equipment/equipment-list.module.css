@@ -1,0 +1,20 @@
+.filters {
+  align-items: flex-end;
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: minmax(0, 1fr) 220px;
+}
+
+.mobileList {
+  display: none;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99em) {
+  .filters { grid-template-columns: 1fr; }
+  .desktopTable { display: none; }
+  .mobileList { display: block; }
+}

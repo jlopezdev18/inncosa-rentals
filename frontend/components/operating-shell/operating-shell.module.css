@@ -1,0 +1,21 @@
+.brandMark {
+  align-items: center;
+  background: var(--mantine-color-blue-7);
+  border-radius: var(--mantine-radius-md);
+  color: white;
+  display: flex;
+  flex-shrink: 0;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.navButton {
+  justify-content: flex-start;
+}
+
+.content {
+  max-width: 1440px;
+  margin-inline: auto;
+  min-width: 0;
+}
