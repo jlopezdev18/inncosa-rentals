@@ -1,10 +1,8 @@
 'use client';
 
 import {
-  AppShell,
   Badge,
   Box,
-  Burger,
   Button,
   Card,
   Divider,
@@ -15,28 +13,14 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
 import {
-  IconCalendarWeek,
-  IconCash,
   IconClipboardList,
-  IconDashboard,
   IconPlus,
-  IconTools,
-  IconTruckDelivery,
-  IconUsers,
 } from '@tabler/icons-react';
 
-import styles from './page.module.css';
+import Link from 'next/link';
 
-const navItems = [
-  { label: 'Panel', icon: IconDashboard },
-  { label: 'Máquinas', icon: IconTools },
-  { label: 'Clientes', icon: IconUsers },
-  { label: 'Rentas', icon: IconTruckDelivery },
-  { label: 'Pagos', icon: IconCash },
-  { label: 'Calendario', icon: IconCalendarWeek },
-];
+import styles from './page.module.css';
 
 const metrics = [
   { label: 'Disponibles', value: '18', color: 'green' },
@@ -67,61 +51,15 @@ const rentals = [
 ];
 
 export default function HomePage() {
-  const [opened, { toggle }] = useDisclosure();
-
   return (
-    <AppShell
-      className={styles.shell}
-      header={{ height: 64 }}
-      navbar={{ width: 280, breakpoint: 'sm', collapsed: { mobile: !opened } }}
-      padding="md"
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Group gap="sm">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
-            <Box className={styles.brandMark}>
-              <IconTools size={22} stroke={1.8} />
-            </Box>
-            <Box>
-              <Title order={4}>Inncosa Rentas</Title>
-              <Text size="xs" c="dimmed">
-                Control operativo
-              </Text>
-            </Box>
-          </Group>
-
-          <Button leftSection={<IconPlus size={18} />} visibleFrom="xs">
-            Nueva renta
-          </Button>
-        </Group>
-      </AppShell.Header>
-
-      <AppShell.Navbar p="md">
-        <Stack gap="xs">
-          {navItems.map((item) => (
-            <Button
-              key={item.label}
-              className={styles.navButton}
-              variant={item.label === 'Panel' ? 'light' : 'subtle'}
-              color={item.label === 'Panel' ? 'blue' : 'gray'}
-              leftSection={<item.icon size={18} />}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </Stack>
-      </AppShell.Navbar>
-
-      <AppShell.Main>
         <Stack gap="lg">
           <Group justify="space-between" align="flex-start">
             <Box>
               <Title order={2}>Panel de rentas</Title>
               <Text c="dimmed">Vista inicial del flujo operativo de Inncosa.</Text>
             </Box>
-            <Button leftSection={<IconPlus size={18} />} hiddenFrom="xs">
-              Nueva renta
+            <Button component={Link} href="/equipment/new" leftSection={<IconPlus size={18} />} hiddenFrom="xs">
+              Nueva máquina
             </Button>
           </Group>
 
@@ -228,8 +166,6 @@ export default function HomePage() {
             </Card>
           </Box>
         </Stack>
-      </AppShell.Main>
-    </AppShell>
   );
 }
 
