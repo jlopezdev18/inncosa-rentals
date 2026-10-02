@@ -1,2 +1,12 @@
 app:
   environment: test
+  security:
+    public-equipment-api: true
+
+spring:
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

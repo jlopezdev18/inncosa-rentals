@@ -174,3 +174,36 @@ Levantar PostgreSQL y MinIO con Docker Compose para que el desarrollo local teng
 ### Nota operativa
 
 En esta maquina el puerto `5432` ya estaba ocupado, asi que PostgreSQL se publica en `localhost:5433` y mantiene `5432` solo dentro del contenedor.
+
+## MVP-006 - Maquinas en backend
+
+Estado: implementado localmente, pendiente de PR/revision.
+
+### Objetivo
+
+Crear la primera API de negocio del backend para registrar, consultar, editar, cambiar estado e inactivar maquinas.
+
+### Que hicimos
+
+- Agregamos persistencia con Spring Data JPA, PostgreSQL, Flyway y Testcontainers.
+- Creamos la tabla `equipment` y la secuencia `equipment_code_seq`.
+- Implementamos codigos automaticos con formato `EQ-0001`.
+- Agregamos endpoints REST bajo `/api/v1/equipment`.
+- Dejamos la API de maquinas abierta solo en perfiles `local` y `test`.
+- Implementamos borrado logico: `DELETE` marca `INACTIVE`.
+- Validamos longitudes en los DTOs antes de persistir: 120 caracteres para nombre, marca y modelo; 500 para la clave de fotografia.
+
+### Que aprendimos
+
+- Flyway versiona cambios de base de datos con archivos de migracion.
+- JPA permite mapear una clase Java a una tabla, pero la estructura real de la base queda controlada por migraciones.
+- Testcontainers levanta PostgreSQL real para pruebas de integracion, evitando depender de una base instalada manualmente.
+- Un borrado logico protege historial futuro de rentas, notas y fotografias.
+- Las reglas que dependen del tiempo, como validar el anio, son mas faciles de probar usando `Clock`.
+- Los limites de texto deben validarse en la API, ademas de definirse en PostgreSQL, para responder `400` con un mensaje claro.
+
+### Verificacion
+
+- `.\mvnw.cmd "-Ddebug=false" test`: ejecuta pruebas unitarias e integracion.
+- Verificacion de cierre de MVP-006 (2026-10-02): 25 pruebas aprobadas, sin fallos ni errores, con PostgreSQL real mediante Testcontainers.
+- Las pruebas cubren rechazo de textos demasiado largos en creacion y edicion, aceptacion de longitudes maximas, conservacion de datos ante ediciones invalidas y lectura del registro despues de inactivar.

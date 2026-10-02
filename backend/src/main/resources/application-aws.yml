@@ -1,2 +1,4 @@
 app:
   environment: aws
+  security:
+    public-equipment-api: false

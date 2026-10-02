@@ -25,3 +25,5 @@ springdoc:
 
 app:
   time-zone: ${APP_TIME_ZONE:America/Tegucigalpa}
+  security:
+    public-equipment-api: false

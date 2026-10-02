@@ -1,0 +1,59 @@
+package com.inncosa.rentals.shared.error;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class RestExceptionHandler {
+
+    private final Clock clock;
+
+    public RestExceptionHandler(Clock clock) {
+        this.clock = clock;
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException exception,
+            HttpServletRequest request) {
+        return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler({
+            BadRequestException.class,
+            HttpMessageNotReadableException.class,
+            MethodArgumentNotValidException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleBadRequest(Exception exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.BAD_REQUEST, resolveBadRequestMessage(exception), request);
+    }
+
+    private ResponseEntity<ApiErrorResponse> buildResponse(
+            HttpStatus status,
+            String message,
+            HttpServletRequest request) {
+        return ResponseEntity.status(status)
+                .body(new ApiErrorResponse(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        message,
+                        request.getRequestURI(),
+                        clock.instant()));
+    }
+
+    private String resolveBadRequestMessage(Exception exception) {
+        if (exception instanceof MethodArgumentNotValidException validationException) {
+            return validationException.getBindingResult().getFieldErrors().stream()
+                    .findFirst()
+                    .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+                    .orElse("Request validation failed");
+        }
+        return exception.getMessage();
+    }
+}
