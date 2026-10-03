@@ -56,6 +56,10 @@ mapper
 ## Endpoints actuales
 
 - `GET /api/v1/health`: salud propia de la API.
+- `POST /api/v1/clients`: crea un cliente.
+- `GET /api/v1/clients?search=...`: lista y busca clientes.
+- `GET /api/v1/clients/{id}`: obtiene un cliente.
+- `PUT /api/v1/clients/{id}`: edita un cliente.
 - `POST /api/v1/equipment`: crea una maquina.
 - `GET /api/v1/equipment`: lista maquinas.
 - `GET /api/v1/equipment/{id}`: obtiene una maquina.
@@ -81,4 +85,4 @@ Si hay una variable de entorno `DEBUG` en Windows, puede activar logs muy verbos
 
 ## Seguridad actual
 
-Solo se permiten publicamente health checks y documentacion local de API. La API de maquinas tambien queda habilitada en perfiles `local` y `test` para desarrollo. En `aws`, los endpoints de negocio quedan bloqueados hasta implementar Cognito/JWT en `MVP-010`.
+Solo se permiten publicamente health checks y documentacion local de API. Las APIs de maquinas y clientes tambien quedan habilitadas en perfiles `local` y `test` para desarrollo. En `aws`, los endpoints de negocio quedan bloqueados hasta implementar Cognito/JWT en `MVP-010`.

@@ -29,6 +29,7 @@ Campos conceptuales:
 - `name`
 - `identity_number`
 - `phone`
+- `rtn` (opcional)
 - `email`
 - `address`
 - `notes`
@@ -42,7 +43,8 @@ Obligatorios en MVP:
 - `name`
 - `identity_number`
 - `phone`
-- `address`
+
+`address` y `rtn` son opcionales.
 
 ### Equipment
 

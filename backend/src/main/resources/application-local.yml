@@ -2,6 +2,7 @@ app:
   environment: local
   security:
     public-equipment-api: true
+    public-clients-api: true
 
 spring:
   datasource:

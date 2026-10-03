@@ -2,6 +2,7 @@ app:
   environment: test
   security:
     public-equipment-api: true
+    public-clients-api: true
 
 spring:
   flyway:

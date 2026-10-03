@@ -12,9 +12,13 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final boolean publicEquipmentApi;
+    private final boolean publicClientsApi;
 
-    public SecurityConfig(@Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi) {
+    public SecurityConfig(
+            @Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi,
+            @Value("${app.security.public-clients-api:false}") boolean publicClientsApi) {
         this.publicEquipmentApi = publicEquipmentApi;
+        this.publicClientsApi = publicClientsApi;
     }
 
     @Bean
@@ -33,6 +37,10 @@ public class SecurityConfig {
 
                     if (publicEquipmentApi) {
                         authorize.requestMatchers("/api/v1/equipment/**").permitAll();
+                    }
+
+                    if (publicClientsApi) {
+                        authorize.requestMatchers("/api/v1/clients/**").permitAll();
                     }
 
                     authorize.anyRequest().denyAll();

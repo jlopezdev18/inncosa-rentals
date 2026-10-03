@@ -1,0 +1,12 @@
+.name {
+  overflow-wrap: anywhere;
+}
+
+.mobileList {
+  display: none;
+}
+
+@media (max-width: 47.99em) {
+  .desktopTable { display: none; }
+  .mobileList { display: block; }
+}

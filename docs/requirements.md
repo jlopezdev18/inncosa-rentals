@@ -53,6 +53,7 @@ Ferretería Inncosa necesita una aplicación PWA para controlar la renta de máq
   - `name`
   - `identity_number`
   - `phone`
+  - `rtn`
   - `email`
   - `address`
   - `notes`
@@ -64,8 +65,7 @@ Ferretería Inncosa necesita una aplicación PWA para controlar la renta de máq
   - `name`
   - `identity_number`
   - `phone`
-  - `address`
-- `email` y `notes` serán opcionales.
+- `address`, `rtn`, `email` y `notes` serán opcionales.
 
 ### Rentas
 
