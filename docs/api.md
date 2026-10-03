@@ -103,9 +103,56 @@ Estados permitidos:
 
 Marca la maquina como `INACTIVE`. No elimina fisicamente el registro.
 
+### `POST /api/v1/clients`
+
+Crea un cliente con UUID y devuelve `201 Created` con el encabezado `Location`.
+
+Request (tambien usado en `PUT`):
+
+```json
+{
+  "name": "Ana Rivera",
+  "identityNumber": "0801199000001",
+  "phone": "+504 9999-0000",
+  "address": "Barrio El Centro",
+  "rtn": "08011990000123",
+  "email": "ana@example.com",
+  "notes": "Cliente frecuente"
+}
+```
+
+- `name`, `identityNumber` y `phone` son obligatorios; no aceptan valores vacios ni solo espacios.
+- Limites: nombre 120, identidad/telefono/RTN 30, direccion 500, correo 254 y notas 2000 caracteres.
+- `address`, `rtn`, `email` y `notes` son opcionales; omitirlos, enviarlos como `null` o vacios los guarda como `null`.
+- Se quitan espacios exteriores antes de validar y guardar. Si se proporciona correo, debe tener formato valido.
+- Identidad y RTN son texto para conservar ceros iniciales y separadores; no se exige un formato nacional ni unicidad en MVP-008.
+- La respuesta incluye los campos anteriores, `id`, `createdAt`, `createdBy`, `updatedAt` y `updatedBy`.
+- Fechas en UTC; usuario temporal `system`, siguiendo el modulo de maquinas, hasta implementar Cognito.
+- Datos invalidos devuelven `400 Bad Request`; la operacion no modifica el registro.
+
+### `GET /api/v1/clients?search=rivera`
+
+Lista clientes ordenados por nombre (sin distinguir mayusculas) y UUID para desempatar.
+`search` es opcional: una busqueda vacia lista todos. Busca coincidencias parciales en nombre,
+identidad, telefono y RTN, sin distinguir mayusculas y quitando espacios exteriores.
+Los caracteres `%`, `_` y `!` se tratan literalmente. Sin coincidencias devuelve `[]`.
+
+### `GET /api/v1/clients/{id}`
+
+Devuelve un cliente por UUID. Si no existe, devuelve `404 Not Found`.
+
+### `PUT /api/v1/clients/{id}`
+
+Actualiza los datos del cliente con las mismas validaciones de creacion.
+Conserva UUID y metadatos de creacion; actualiza los metadatos de modificacion.
+Los campos opcionales omitidos se limpian, ya que `PUT` reemplaza los datos editables completos.
+Si no existe, devuelve `404 Not Found`.
+
+La API de clientes esta habilitada en perfiles `local` y `test`.
+En otros perfiles permanece bloqueada por defecto (`app.security.public-clients-api=false`).
+
 ## Rutas base previstas
 
-- `/api/v1/clients`
 - `/api/v1/rentals`
 - `/api/v1/payments`
 - `/api/v1/calendar`
