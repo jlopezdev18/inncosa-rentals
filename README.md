@@ -4,9 +4,11 @@ Aplicacion PWA para controlar rentas de maquinas y equipos de Ferreteria Inncosa
 
 ## Estado del proyecto
 
-Fase actual: **MVP-004 - Crear backend Spring Boot base - en progreso**.
+Fase actual: **MVP-009 - Rentas con multiples maquinas - implementado localmente**.
 
-Ya existe una estructura base de monorepo, una base de frontend Next.js y una base de backend Spring Boot. No se han creado recursos de AWS.
+El monorepo incluye frontend Next.js, backend Spring Boot y gestion de maquinas, clientes y rentas.
+Las rentas permiten guardar borradores con multiples maquinas y confirmarlos como reservas.
+La validacion de solapamientos de fechas corresponde a MVP-010. No se han creado recursos de AWS.
 
 ## Alcance aprobado del MVP
 
@@ -119,6 +121,7 @@ Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy ve
 - [Desarrollo local](docs/local-development.md)
 - [Backlog de Linear](docs/linear-backlog.md)
 - [Notas de aprendizaje](docs/learning-notes.md)
+- [Verificacion de MVP-009](docs/mvp-009-verification.md)
 - [Decisiones](docs/decisions/)
 
 ## Linear
@@ -137,8 +140,8 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 8. Fundamentos del backend - base creada con `MVP-004`.
 9. Fundamentos del frontend con Mantine - base creada con `MVP-005`.
 10. Autenticacion y roles - pendiente.
-11. Clientes y maquinas - pendiente.
-12. Rentas y disponibilidad - pendiente.
+11. Clientes y maquinas - implementados localmente con MVP-006, MVP-007 y MVP-008.
+12. Rentas - implementadas con MVP-009; disponibilidad por fechas pendiente en MVP-010.
 13. Extensiones - pendiente.
 14. Pagos y saldos - pendiente.
 15. Notas y auditoria - pendiente.

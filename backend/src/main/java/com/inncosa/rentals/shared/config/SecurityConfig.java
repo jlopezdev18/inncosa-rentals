@@ -13,12 +13,15 @@ public class SecurityConfig {
 
     private final boolean publicEquipmentApi;
     private final boolean publicClientsApi;
+    private final boolean publicRentalsApi;
 
     public SecurityConfig(
             @Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi,
-            @Value("${app.security.public-clients-api:false}") boolean publicClientsApi) {
+            @Value("${app.security.public-clients-api:false}") boolean publicClientsApi,
+            @Value("${app.security.public-rentals-api:false}") boolean publicRentalsApi) {
         this.publicEquipmentApi = publicEquipmentApi;
         this.publicClientsApi = publicClientsApi;
+        this.publicRentalsApi = publicRentalsApi;
     }
 
     @Bean
@@ -41,6 +44,10 @@ public class SecurityConfig {
 
                     if (publicClientsApi) {
                         authorize.requestMatchers("/api/v1/clients/**").permitAll();
+                    }
+
+                    if (publicRentalsApi) {
+                        authorize.requestMatchers("/api/v1/rentals/**").permitAll();
                     }
 
                     authorize.anyRequest().denyAll();

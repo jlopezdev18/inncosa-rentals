@@ -14,7 +14,7 @@ const navItems = [
   { label: 'Panel', icon: IconDashboard, href: '/' },
   { label: 'Máquinas', icon: IconTools, href: '/equipment' },
   { label: 'Clientes', icon: IconUsers, href: '/clients' },
-  { label: 'Rentas', icon: IconTruckDelivery, href: null },
+  { label: 'Rentas', icon: IconTruckDelivery, href: '/rentals' },
   { label: 'Pagos', icon: IconCash, href: null },
   { label: 'Calendario', icon: IconCalendarWeek, href: null },
 ];
@@ -23,6 +23,7 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
   const inClients = pathname.startsWith('/clients');
+  const inRentals = pathname.startsWith('/rentals');
 
   return (
     <AppShell
@@ -40,8 +41,8 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
               <Text size="xs" c="dimmed">Control operativo</Text>
             </Box>
           </Group>
-          <Button component={Link} href={inClients ? '/clients/new' : '/equipment/new'} leftSection={<IconPlus size={18} />} visibleFrom="sm" onClick={close}>
-            {inClients ? 'Nuevo cliente' : 'Nueva máquina'}
+          <Button component={Link} href={inRentals ? '/rentals/new' : inClients ? '/clients/new' : '/equipment/new'} leftSection={<IconPlus size={18} />} visibleFrom="sm" onClick={close}>
+            {inRentals ? 'Nueva renta' : inClients ? 'Nuevo cliente' : 'Nueva máquina'}
           </Button>
         </Group>
       </AppShell.Header>

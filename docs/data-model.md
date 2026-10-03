@@ -99,6 +99,8 @@ Campos conceptuales:
 - `rental_id`
 - `equipment_id`
 - `agreed_price`
+- `unit_price` (tarifa manual por unidad)
+- `quantity` (cantidad manual de unidades)
 - `pricing_type`
 - `start_date`
 - `expected_return_date`
@@ -254,6 +256,21 @@ Campos conceptuales:
 - `created_by`
 
 ## Relaciones principales
+
+### Persistencia de rentas en MVP-009
+
+- Migracion `V4__create_rentals.sql`: crea `rentals` y `rental_items` sin modificar clientes ni maquinas existentes.
+- Encabezado: cliente, moneda `HNL`, estado y metadatos. El subtotal se deriva de los items guardados.
+- Item: maquina, posicion, modalidad, tarifa decimal, cantidad entera, total acordado decimal,
+  fechas independientes, estado y metadatos. Precio total = tarifa por cantidad; en modalidad fija la cantidad es 1.
+- UUID como identificadores; claves foraneas para cliente, renta y maquina; unicidad de maquina y posicion dentro de la renta.
+- Estados implementados inicialmente: `DRAFT` y `RESERVED`. Los demas estados conceptuales quedan para sus flujos posteriores.
+- Guardar y confirmar rechaza maquinas inactivas o en mantenimiento. Solapamientos pertenecen a MVP-010.
+- Los borradores requieren al menos un item completo y admiten edicion; al confirmar, encabezado e items se reservan y el acuerdo queda bloqueado.
+- Reemplazar un borrador conserva su encabezado y regenera sus items. Confirmar conserva los UUID de items y no altera `equipment.status`.
+- Los campos conceptuales de pagos, devoluciones, condiciones y auditoria completa todavia no se incluyen en estas tablas.
+
+### Relaciones
 
 - Un `Client` puede tener muchas `Rental`.
 - Una `Rental` tiene uno o muchos `RentalItem`.

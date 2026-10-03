@@ -3,6 +3,7 @@ app:
   security:
     public-equipment-api: true
     public-clients-api: true
+    public-rentals-api: true
 
 spring:
   flyway:

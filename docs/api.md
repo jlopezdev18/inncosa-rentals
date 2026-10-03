@@ -151,9 +151,92 @@ Si no existe, devuelve `404 Not Found`.
 La API de clientes esta habilitada en perfiles `local` y `test`.
 En otros perfiles permanece bloqueada por defecto (`app.security.public-clients-api=false`).
 
+## Rentas — MVP-009
+
+### `POST /api/v1/rentals`
+
+Crea una renta en `DRAFT` con uno a cien items. Responde `201 Created` y `Location`.
+Todos los campos del siguiente request son obligatorios; tambien se usa en `PUT`:
+
+```json
+{
+  "clientId": "7c5616bc-4517-4bb8-a682-0d063814295c",
+  "items": [
+    {
+      "equipmentId": "08313710-afd1-4bf3-8d8c-b79365850c0d",
+      "pricingType": "DAILY",
+      "unitPrice": 123.45,
+      "quantity": 3,
+      "startDate": "2026-10-03",
+      "expectedReturnDate": "2026-10-05"
+    },
+    {
+      "equipmentId": "8a893b82-3b7b-4203-a032-b3d7ace6dfe8",
+      "pricingType": "WEEKLY",
+      "unitPrice": 450.00,
+      "quantity": 2,
+      "startDate": "2026-10-04",
+      "expectedReturnDate": "2026-10-18"
+    }
+  ]
+}
+```
+
+Los UUID del ejemplo deben sustituirse por clientes y maquinas existentes.
+
+- Moneda unica: `HNL`. El usuario ingresa una tarifa independiente por maquina y modalidad.
+- Modalidades: `DAILY`, `WEEKLY`, `MONTHLY`, `FIXED`.
+- `unitPrice`: positivo, hasta doce digitos enteros y dos decimales.
+- `quantity`: entero entre 1 y 1,000,000; en `FIXED` debe ser 1.
+- Cantidad y fechas son independientes: no se calculan dias, semanas ni meses desde las fechas.
+- Fechas ISO `YYYY-MM-DD`, sin hora. Se permite devolucion el mismo dia; no antes del inicio.
+- Una maquina no puede repetirse dentro de la misma renta.
+- El backend calcula `agreedPrice = unitPrice * quantity` con `BigDecimal`, y `subtotal` como la suma de los acuerdos.
+- La respuesta incluye `id`, `clientId`, `clientName`, `status`, `currency`, `subtotal`, `items` y metadatos de creacion/modificacion.
+- Cada item incluye el request, UUID, codigo/nombre actual de maquina, `agreedPrice`, `status` y metadatos.
+- Para el ejemplo, los acuerdos son `370.35` y `900.00`, y el subtotal es `1270.35`.
+- Tarifa, cantidad y total quedan guardados en el item. Editar datos de la maquina no cambia esos importes.
+
+### `GET /api/v1/rentals`
+
+Lista encabezados con sus items, ordenados por creacion descendente y UUID descendente para desempatar.
+Sin rentas devuelve `[]`.
+
+### `GET /api/v1/rentals/{id}`
+
+Devuelve la renta y todos sus items. Una renta inexistente devuelve `404 Not Found`.
+
+### `PUT /api/v1/rentals/{id}`
+
+Reemplaza cliente e items de un borrador con las mismas validaciones de creacion.
+Conserva UUID y metadatos de creacion del encabezado; los items reemplazados reciben nuevos UUID y metadatos.
+Una reserva devuelve `409 Conflict` y conserva el acuerdo. Las operaciones son transaccionales:
+un request invalido no elimina ni modifica los items originales.
+
+### `POST /api/v1/rentals/{id}/confirm`
+
+Sin request body. Responde `200 OK` con la renta y sus items en `RESERVED`.
+Comprueba de nuevo las maquinas antes de confirmar; si una falla, toda la renta permanece en borrador.
+Confirmar otra vez devuelve la reserva existente sin cambiar precios, UUID ni metadatos.
+Edicion y confirmacion de una misma renta se serializan mediante bloqueo de la fila del encabezado.
+
+Errores comunes de rentas:
+
+- `400 Bad Request`: campos invalidos, maquinas duplicadas, fechas invertidas, cantidad fraccionaria o modalidad fija con cantidad distinta de 1.
+- `404 Not Found`: cliente, maquina o renta inexistente.
+- `409 Conflict`: maquina `INACTIVE`/`MAINTENANCE` al guardar o confirmar, o intento de editar una reserva.
+
+La API se habilita en `local` y `test` mediante `app.security.public-rentals-api=true`.
+La propiedad tiene valor por defecto `false` fuera de esos perfiles, siguiendo clientes y maquinas.
+Se usa `system` hasta implementar Cognito; este issue no implementa permisos por rol.
+
+MVP-009 valida estado basico, no solapamientos de fechas. Reservas y rentas activas con fechas
+superpuestas, extensiones y periodos de mantenimiento se validaran en MVP-010.
+La confirmacion cambia renta e items; conserva el estado global de la maquina.
+Pagos, estados financieros, entregas, devoluciones y extensiones se implementaran por separado.
+
 ## Rutas base previstas
 
-- `/api/v1/rentals`
 - `/api/v1/payments`
 - `/api/v1/calendar`
 - `/api/v1/reports`
