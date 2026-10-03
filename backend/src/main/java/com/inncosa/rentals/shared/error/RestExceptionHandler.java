@@ -34,6 +34,11 @@ public class RestExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, resolveBadRequestMessage(exception), request);
     }
 
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(ConflictException exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
     private ResponseEntity<ApiErrorResponse> buildResponse(
             HttpStatus status,
             String message,
