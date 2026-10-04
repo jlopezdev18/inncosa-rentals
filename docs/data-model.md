@@ -314,3 +314,22 @@ Los eventos se generarán desde:
 - `RentalExtension`.
 - `MaintenancePeriod`.
 
+## Persistencia de pagos y extensiones en MVP-011/MVP-012
+
+- `V6__payments_and_extensions.sql` agrega `payments`, `rental_extensions` y `payment_void_audits`.
+  Conserva las tablas y acuerdos previos; historiales nuevos vacios para rentas existentes.
+- Cada pago pertenece a una renta y conserva importe decimal, metodo, fecha, referencia, notas,
+  usuario/fecha de creacion y estado. Anular agrega motivo, actor y timestamp sin borrar el pago.
+- Cada anulacion tiene un registro de auditoria independiente y unico por pago, con estado anterior y nuevo.
+  Una correccion se representa mediante anulacion y otro pago, no sobrescribiendo el original.
+- Cada extension pertenece a un item y conserva ambas fechas, costo decimal, razon y metadatos.
+  La fecha vigente se actualiza en `rental_items.expected_return_date` dentro de la misma transaccion.
+- Claves UUID `request_id` unicas por renta para pagos y por item para extensiones evitan duplicados
+  durante reintentos. FK, limites de importe y restricciones de fechas/estados protegen persistencia.
+- Totales y estado financiero se calculan desde items, extensiones y pagos vigentes. No se mantienen
+  columnas de saldo que puedan divergir. `additionalCharges` es 0 hasta implementar otros cargos.
+- Crear/anular pagos y extender serializa mediante el bloqueo de la renta; las extensiones retienen
+  tambien los bloqueos de equipo de MVP-010 hasta commit. No existen endpoints de borrado de estos historiales.
+- El calendario de MVP-014 consumira la fecha actual y el historial de extensiones. Esta fase no crea
+  la pantalla de calendario ni una tabla duplicada de eventos.
+

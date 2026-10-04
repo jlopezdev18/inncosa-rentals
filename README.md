@@ -4,12 +4,14 @@ Aplicacion PWA para controlar rentas de maquinas y equipos de Ferreteria Inncosa
 
 ## Estado del proyecto
 
-Fase actual: **MVP-010 - Disponibilidad y conflictos - implementado localmente**.
+Fase actual: **MVP-011 y MVP-012 - Pagos, saldos y extensiones - implementados localmente**.
 
 El monorepo incluye frontend Next.js, backend Spring Boot y gestion de maquinas, clientes y rentas.
 Las rentas permiten guardar borradores con multiples maquinas y confirmarlos como reservas.
 MVP-010 valida solapamientos al confirmar, protege las operaciones concurrentes y agrega API de periodos de mantenimiento.
 Los borradores no ocupan fechas. No se han creado recursos de AWS.
+Las rentas admiten multiples pagos, anulaciones con razon y auditoria, y extensiones por maquina
+con historial, validacion de disponibilidad y recalculo de saldo. Estos flujos se operan desde el detalle de renta.
 
 ## Alcance aprobado del MVP
 
@@ -124,6 +126,7 @@ Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy ve
 - [Notas de aprendizaje](docs/learning-notes.md)
 - [Verificacion de MVP-009](docs/mvp-009-verification.md)
 - [Verificacion de MVP-010](docs/mvp-010-verification.md)
+- [Verificacion de MVP-011 y MVP-012](docs/mvp-011-012-verification.md)
 - [Decisiones](docs/decisions/)
 
 ## Linear
@@ -144,8 +147,8 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 10. Autenticacion y roles - pendiente.
 11. Clientes y maquinas - implementados localmente con MVP-006, MVP-007 y MVP-008.
 12. Rentas - implementadas con MVP-009; disponibilidad por fechas implementada con MVP-010.
-13. Extensiones - pendiente.
-14. Pagos y saldos - pendiente.
+13. Extensiones - implementadas localmente con MVP-012.
+14. Pagos y saldos - implementados localmente con MVP-011.
 15. Notas y auditoria - pendiente.
 16. Calendarios - pendiente.
 17. Fotografias - pendiente.

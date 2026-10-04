@@ -61,7 +61,7 @@ public class RentalService {
     @Transactional
     public RentalResponse update(UUID id, RentalRequest request) {
         Rental rental = locked(id);
-        rental.requireDraft();
+        rental.requireEditableDraft();
         Client client = getClient(request.clientId());
         Instant now = clock.instant();
         List<RentalItem> items = buildItems(rental, request, now);

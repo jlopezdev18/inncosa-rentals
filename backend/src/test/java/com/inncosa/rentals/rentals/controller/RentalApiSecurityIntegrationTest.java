@@ -29,5 +29,13 @@ class RentalApiSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(put("/api/v1/rentals/{id}", id).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/rentals/{id}/confirm", id)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/rentals/{id}/payments", id)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/rentals/{id}/payments", id).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/rentals/{id}/payments/{paymentId}/void", id, UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")) .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/rentals/{id}/items/{itemId}/extensions", id, UUID.randomUUID())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/rentals/{id}/items/{itemId}/extensions", id, UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).content("{}")) .andExpect(status().isForbidden());
     }
 }
