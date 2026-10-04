@@ -71,6 +71,11 @@ mapper
 - `GET/POST /api/v1/rentals`: lista rentas o crea borradores.
 - `GET/PUT /api/v1/rentals/{id}`: consulta rentas o edita borradores.
 - `POST /api/v1/rentals/{id}/confirm`: reserva todas las maquinas o devuelve `409` con conflictos.
+- `GET/POST /api/v1/rentals/{id}/payments`: consulta historial o registra un pago idempotente.
+- `GET /api/v1/rentals/{id}/payments/{paymentId}`: consulta un pago.
+- `POST /api/v1/rentals/{id}/payments/{paymentId}/void`: anula con razon y auditoria.
+- `GET/POST /api/v1/rentals/{id}/items/{itemId}/extensions`: consulta historial o extiende con validacion de disponibilidad.
+- `GET /api/v1/rentals/{id}/items/{itemId}/extensions/{extensionId}`: consulta una extension.
 - `GET /actuator/health`: salud de Spring Boot Actuator.
 - `GET /v3/api-docs`: especificacion OpenAPI.
 - `GET /swagger-ui.html`: interfaz Swagger UI.

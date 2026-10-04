@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
+import com.inncosa.rentals.shared.error.ConflictException;
 
 @Entity
 @Table(name = "rental_items")
@@ -39,6 +42,10 @@ public class RentalItem {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private RentalStatus status;
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL)
+    // Each extension advances this date, preserving the chain even if audit timestamps tie.
+    @OrderBy("newReturnDate ASC")
+    private List<RentalExtension> extensions = new ArrayList<>();
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
     @Column(name = "created_by", nullable = false, length = 120)
@@ -80,6 +87,20 @@ public class RentalItem {
         updatedAt = now;
         updatedBy = user;
     }
+    public void requireExtendable() {
+        if (actualReturnDate != null || (status != RentalStatus.RESERVED && status != RentalStatus.ACTIVE && status != RentalStatus.OVERDUE)) {
+            throw new ConflictException("Solo se pueden extender máquinas reservadas, activas o atrasadas sin devolución");
+        }
+    }
+    public void addExtension(RentalExtension extension, LocalDate today, Instant now, String user) {
+        requireExtendable();
+        extensions.add(extension);
+        expectedReturnDate = extension.getNewReturnDate();
+        if (status == RentalStatus.OVERDUE && !expectedReturnDate.isBefore(today)) status = RentalStatus.ACTIVE;
+        updatedAt = now;
+        updatedBy = user;
+    }
+    public List<RentalExtension> getExtensions() { return List.copyOf(extensions); }
     public UUID getId() { return id; }
     public UUID getRentalId() { return rental.getId(); }
     public Equipment getEquipment() { return equipment; }

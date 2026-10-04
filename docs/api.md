@@ -2,7 +2,7 @@
 
 Documento de diseno de la API.
 
-Estado: pendiente para la Fase 5. Por ahora solo se documentan endpoints reales ya implementados.
+Estado: se documentan los endpoints reales implementados hasta MVP-012.
 
 ## Endpoints actuales
 
@@ -302,6 +302,101 @@ Acceso sujeto a `app.security.public-equipment-api`, como las APIs existentes de
 
 ## Rutas base previstas
 
-- `/api/v1/payments`
 - `/api/v1/calendar`
 - `/api/v1/reports`
+
+## Pagos y saldos (MVP-011)
+
+### `POST /api/v1/rentals/{rentalId}/payments`
+
+Registra un anticipo, pago parcial o pago posterior. Se permite en borradores, reservas,
+rentas activas, atrasadas y devueltas; una renta cancelada rechaza registros nuevos con `409`.
+
+```json
+{
+  "requestId": "17db67f2-b652-4c6f-944e-b2b60a70a9f8",
+  "amount": "125.50",
+  "paymentMethod": "TRANSFER",
+  "paymentDate": "2026-10-03",
+  "reference": "Recibo 001",
+  "notes": "Anticipo"
+}
+```
+
+- `requestId` UUID obligatorio. Reintentar la misma solicitud devuelve el mismo registro y `Location`;
+  reutilizarlo con datos diferentes devuelve `409`. La clave pertenece a la renta.
+- Importe positivo, hasta 21 digitos enteros y dos decimales. Se aceptan numero JSON o cadena decimal;
+  la UI envia cadena para preservar el importe introducido. El backend calcula con `BigDecimal`.
+- Metodos: `CASH`, `TRANSFER`, `CARD`, `CREDIT`, `OTHER`. Fecha de pago obligatoria, sin hora.
+- Referencia y notas opcionales (maximos 200 y 2000 caracteres), recortadas; vacios quedan como `null`.
+- Se rechaza un importe superior al saldo pendiente, incluso con pagos concurrentes.
+- `CREDIT` registra un acuerdo de credito pendiente de cobro, no dinero recibido. No suma a `totalPaid`.
+  Al cobrar, se registra otro pago con el metodo real. El credito acumulado vigente tampoco puede
+  superar el total de la renta. Esta es la interpretacion usada mientras se confirma el significado de `CREDIT`.
+
+Respuesta `201`: UUID, clave de solicitud, importe, metodo, fecha, referencia, notas, `status: RECORDED`,
+`createdAt` y `createdBy`, mas `voidedAt`, `voidedBy` y `voidReason` nulos. Reintentar un pago ya anulado
+devuelve ese registro anulado, sin crear un pago nuevo.
+
+### Consultas y anulacion
+
+- `GET /api/v1/rentals/{rentalId}/payments`: historial completo, incluidos anulados.
+- `GET /api/v1/rentals/{rentalId}/payments/{paymentId}`: consulta individual.
+- `POST /api/v1/rentals/{rentalId}/payments/{paymentId}/void`, con `{"reason":"Error de registro"}`:
+  motivo obligatorio, recortado, maximo 2000 caracteres. Devuelve `200`, conserva el importe original,
+  marca `VOIDED` y guarda actor, fecha UTC y auditoria `RECORDED -> VOIDED` en la misma transaccion.
+  Repetir la misma anulacion no duplica auditoria; otra razon devuelve `409`.
+- No existe edicion ni eliminacion de pagos. Una correccion requiere anular y crear otro registro.
+- `404` si no existe la renta o el pago no pertenece a ella; `400` para campos invalidos.
+
+Las respuestas de rentas agregan `rentalSubtotal`, `extensionTotal`, `additionalCharges` (0 en esta fase),
+`grandTotal`, `totalPaid`, `pendingBalance`, `financialStatus` y `payments`. Se conserva `subtotal` como alias
+compatible de `rentalSubtotal`. Los totales se derivan del historial vigente, sin columnas acumuladoras.
+
+```text
+grandTotal = rentalSubtotal + extensionTotal + additionalCharges
+totalPaid = suma de pagos RECORDED cuyo metodo no sea CREDIT
+pendingBalance = grandTotal - totalPaid
+```
+
+Estados: `PAID` cuando el saldo es 0; `PARTIALLY_PAID` si hay dinero recibido y saldo;
+`CREDIT_PENDING` si no hay dinero recibido y existe credito vigente; `UNPAID` en los demas casos.
+Un borrador con pagos vigentes conserva su acuerdo: `PUT` devuelve `409` hasta anularlos. Puede confirmarse
+sin anular anticipos. Anular no elimina historial, ni siquiera despues de editar el borrador.
+
+## Extensiones (MVP-012)
+
+### `POST /api/v1/rentals/{rentalId}/items/{itemId}/extensions`
+
+```json
+{
+  "requestId": "ee3819ed-5e45-4c12-9d13-28e479ac1028",
+  "newReturnDate": "2026-12-05",
+  "additionalPrice": "25.50",
+  "reason": "Trabajo pendiente"
+}
+```
+
+- La renta y el item deben estar reservados, activos o atrasados; el item no puede tener devolucion real.
+- Nueva fecha estrictamente posterior a la vigente; costo obligatorio no negativo, hasta 21 digitos enteros
+  y dos decimales. Razon obligatoria, recortada, maximo 2000 caracteres, tambien para costo 0.
+- `requestId` obligatorio, con reintentos idempotentes por item; reutilizarlo con otros datos devuelve `409`.
+- Bloquea primero la renta y despues las maquinas mediante el servicio compartido de disponibilidad.
+  Valida el periodo completo excluyendo solo el propio item. Equipos inactivos o en mantenimiento se rechazan.
+- Un conflicto devuelve el `409` habitual con maquina y fechas ocupadas y conserva fecha, historial, precio y saldo.
+- Conserva fecha anterior, nueva fecha, costo, razon, actor y timestamp UTC. No altera el precio inicial.
+- Actualiza `expectedReturnDate` del item y los totales. La ocupacion y los futuros eventos de calendario
+  leen esta fecha vigente y el historial; no se duplica una tabla de eventos.
+- Un item `OVERDUE` extendido hasta hoy o despues vuelve a `ACTIVE`, usando `America/Tegucigalpa`.
+  El encabezado solo deja `OVERDUE` cuando ningun otro item sigue atrasado. Una extension todavia vencida
+  conserva el atraso y su ocupacion abierta.
+
+Respuesta `201` con `Location` y todos los campos del historial. Consultas:
+
+- `GET /api/v1/rentals/{rentalId}/items/{itemId}/extensions`: historial en orden de fechas nuevas.
+- `GET /api/v1/rentals/{rentalId}/items/{itemId}/extensions/{extensionId}`: consulta individual.
+- El detalle de renta incorpora `extensions` por item. No existe edicion o borrado de extensiones.
+
+Todos estos endpoints heredan `app.security.public-rentals-api`. En local/test el actor anonimo es `system`;
+si hay autenticacion del servidor se usa su nombre. No se acepta el actor del navegador. En AWS quedan
+bloqueados hasta configurar Cognito/JWT y roles.

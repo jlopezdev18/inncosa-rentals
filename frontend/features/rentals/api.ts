@@ -1,4 +1,4 @@
-import type { Rental, RentalRequest } from './types';
+import type { Rental, RentalRequest, Payment, PaymentRequest, RentalExtension, ExtensionRequest } from './types';
 
 const url = '/api/v1/rentals';
 export class RentalApiError extends Error {
@@ -35,4 +35,7 @@ export const rentalsApi = {
   create: (values: RentalRequest) => request<Rental>(url, { method: 'POST', body: JSON.stringify(values) }),
   update: (id: string, values: RentalRequest) => request<Rental>(`${url}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(values) }),
   confirm: (id: string) => request<Rental>(`${url}/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
+  pay: (id: string, values: PaymentRequest) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(values) }),
+  voidPayment: (id: string, paymentId: string, reason: string) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  extend: (id: string, itemId: string, values: ExtensionRequest) => request<RentalExtension>(`${url}/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/extensions`, { method: 'POST', body: JSON.stringify(values) }),
 };
