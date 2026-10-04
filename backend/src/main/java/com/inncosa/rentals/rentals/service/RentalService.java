@@ -1,6 +1,9 @@
 package com.inncosa.rentals.rentals.service;
 
 import com.inncosa.rentals.clients.domain.Client;
+import com.inncosa.rentals.audit.domain.*;
+import com.inncosa.rentals.audit.service.*;
+import com.inncosa.rentals.shared.security.CurrentActor;
 import com.inncosa.rentals.availability.dto.AvailabilityWindow;
 import com.inncosa.rentals.availability.service.AvailabilityService;
 import com.inncosa.rentals.clients.repository.ClientRepository;
@@ -21,31 +24,35 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RentalService {
-    private static final String USER = "system";
     private final RentalRepository rentals;
     private final ClientRepository clients;
     private final EquipmentRepository equipment;
     private final RentalMapper mapper;
     private final Clock clock;
     private final AvailabilityService availability;
+    private final AuditService audit;
 
     public RentalService(RentalRepository rentals, ClientRepository clients, EquipmentRepository equipment,
-            RentalMapper mapper, Clock clock, AvailabilityService availability) {
+            RentalMapper mapper, Clock clock, AvailabilityService availability, AuditService audit) {
         this.rentals = rentals;
         this.clients = clients;
         this.equipment = equipment;
         this.mapper = mapper;
         this.clock = clock;
         this.availability = availability;
+        this.audit = audit;
     }
 
     @Transactional
     public RentalResponse create(RentalRequest request) {
         Client client = getClient(request.clientId());
         Instant now = clock.instant();
-        Rental rental = Rental.create(client, now, USER);
-        rental.replaceDraft(client, buildItems(rental, request, now), now, USER);
-        return mapper.toResponse(rentals.save(rental));
+        Rental rental = Rental.create(client, now, CurrentActor.name());
+        rental.replaceDraft(client, buildItems(rental, request, now), now, CurrentActor.name());
+        rentals.save(rental);
+        audit.record(AuditAction.CREATE, AuditEntityType.RENTAL, rental.getId(), null, rental.getId(),
+                new AuditSnapshot(), BusinessAuditSnapshots.rental(rental));
+        return mapper.toResponse(rental);
     }
 
     @Transactional(readOnly = true)
@@ -65,10 +72,14 @@ public class RentalService {
         Client client = getClient(request.clientId());
         Instant now = clock.instant();
         List<RentalItem> items = buildItems(rental, request, now);
+        var previous = BusinessAuditSnapshots.rental(rental);
+        var next = BusinessAuditSnapshots.rental(client.getId(), rental.getStatus(), rental.getCurrency(), items);
+        if (next.changesFrom(previous).isEmpty()) return mapper.toResponse(rental);
         // Delete old draft items before inserting replacements with the same equipment IDs.
         rental.clearItems();
         rentals.flush();
-        rental.replaceDraft(client, items, now, USER);
+        rental.replaceDraft(client, items, now, CurrentActor.name());
+        audit.record(AuditAction.UPDATE, AuditEntityType.RENTAL, id, null, id, previous, next);
         return mapper.toResponse(rental);
     }
 
@@ -80,7 +91,9 @@ public class RentalService {
         var machines = availability.requireAvailable(rental.getItems().stream().map(item ->
                 new AvailabilityWindow(item.getEquipment().getId(), item.getStartDate(), item.getExpectedReturnDate())).toList(), null);
         machines.values().forEach(this::requireUsable);
-        rental.confirm(clock.instant(), USER);
+        var previous = BusinessAuditSnapshots.rental(rental);
+        rental.confirm(clock.instant(), CurrentActor.name());
+        audit.record(AuditAction.CONFIRM, AuditEntityType.RENTAL, id, null, id, previous, BusinessAuditSnapshots.rental(rental));
         return mapper.toResponse(rental);
     }
 
@@ -97,7 +110,7 @@ public class RentalService {
             if (machine == null) throw missing("La máquina " + item.equipmentId());
             requireUsable(machine);
             items.add(RentalItem.create(rental, machine, items.size(), item.pricingType(), item.unitPrice(),
-                    item.quantity().intValueExact(), item.startDate(), item.expectedReturnDate(), now, USER));
+                    item.quantity().intValueExact(), item.startDate(), item.expectedReturnDate(), now, CurrentActor.name()));
         }
         return items;
     }
