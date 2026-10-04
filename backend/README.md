@@ -66,6 +66,11 @@ mapper
 - `PUT /api/v1/equipment/{id}`: edita una maquina.
 - `PATCH /api/v1/equipment/{id}/status`: cambia estado.
 - `DELETE /api/v1/equipment/{id}`: marca `INACTIVE`.
+- `GET/POST /api/v1/equipment/{id}/maintenance-periods`: consulta o crea periodos de mantenimiento.
+- `PUT/DELETE /api/v1/equipment/{id}/maintenance-periods/{periodId}`: edita o cancela conservando historial.
+- `GET/POST /api/v1/rentals`: lista rentas o crea borradores.
+- `GET/PUT /api/v1/rentals/{id}`: consulta rentas o edita borradores.
+- `POST /api/v1/rentals/{id}/confirm`: reserva todas las maquinas o devuelve `409` con conflictos.
 - `GET /actuator/health`: salud de Spring Boot Actuator.
 - `GET /v3/api-docs`: especificacion OpenAPI.
 - `GET /swagger-ui.html`: interfaz Swagger UI.
@@ -85,4 +90,4 @@ Si hay una variable de entorno `DEBUG` en Windows, puede activar logs muy verbos
 
 ## Seguridad actual
 
-Solo se permiten publicamente health checks y documentacion local de API. Las APIs de maquinas y clientes tambien quedan habilitadas en perfiles `local` y `test` para desarrollo. En `aws`, los endpoints de negocio quedan bloqueados hasta implementar Cognito/JWT en `MVP-010`.
+Solo se permiten publicamente health checks y documentacion local de API. Las APIs de maquinas, mantenimiento, clientes y rentas tambien quedan habilitadas en perfiles `local` y `test` para desarrollo. En `aws`, los endpoints de negocio quedan bloqueados hasta la fase de Cognito/JWT.

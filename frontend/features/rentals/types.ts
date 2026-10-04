@@ -1,4 +1,4 @@
-export type RentalStatus = 'DRAFT' | 'RESERVED';
+export type RentalStatus = 'DRAFT' | 'RESERVED' | 'ACTIVE' | 'OVERDUE' | 'RETURNED' | 'CANCELLED';
 export type PricingType = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'FIXED';
 export type RentalItemRequest = {
   equipmentId: string;
@@ -15,6 +15,7 @@ export type RentalItem = RentalItemRequest & Metadata & {
   equipmentCode: string;
   equipmentName: string;
   agreedPrice: number;
+  actualReturnDate: string | null;
   status: RentalStatus;
 };
 export type Rental = Metadata & {
@@ -31,6 +32,8 @@ export const pricingTypes: Record<PricingType, string> = {
 };
 export const rentalStatuses: Record<RentalStatus, { label: string; color: string }> = {
   DRAFT: { label: 'Borrador', color: 'gray' }, RESERVED: { label: 'Reservada', color: 'blue' },
+  ACTIVE: { label: 'Activa', color: 'green' }, OVERDUE: { label: 'Atrasada', color: 'red' },
+  RETURNED: { label: 'Devuelta', color: 'teal' }, CANCELLED: { label: 'Cancelada', color: 'gray' },
 };
 export const formatMoney = (amount: number) =>
   new Intl.NumberFormat('es-HN', { style: 'currency', currency: 'HNL' }).format(amount);

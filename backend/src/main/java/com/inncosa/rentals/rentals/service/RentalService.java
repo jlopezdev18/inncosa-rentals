@@ -1,6 +1,8 @@
 package com.inncosa.rentals.rentals.service;
 
 import com.inncosa.rentals.clients.domain.Client;
+import com.inncosa.rentals.availability.dto.AvailabilityWindow;
+import com.inncosa.rentals.availability.service.AvailabilityService;
 import com.inncosa.rentals.clients.repository.ClientRepository;
 import com.inncosa.rentals.equipment.domain.Equipment;
 import com.inncosa.rentals.equipment.domain.EquipmentStatus;
@@ -25,14 +27,16 @@ public class RentalService {
     private final EquipmentRepository equipment;
     private final RentalMapper mapper;
     private final Clock clock;
+    private final AvailabilityService availability;
 
     public RentalService(RentalRepository rentals, ClientRepository clients, EquipmentRepository equipment,
-            RentalMapper mapper, Clock clock) {
+            RentalMapper mapper, Clock clock, AvailabilityService availability) {
         this.rentals = rentals;
         this.clients = clients;
         this.equipment = equipment;
         this.mapper = mapper;
         this.clock = clock;
+        this.availability = availability;
     }
 
     @Transactional
@@ -72,7 +76,10 @@ public class RentalService {
     public RentalResponse confirm(UUID id) {
         Rental rental = locked(id);
         if (rental.getStatus() == RentalStatus.RESERVED) return mapper.toResponse(rental);
-        rental.getItems().forEach(item -> requireUsable(item.getEquipment()));
+        rental.requireDraft();
+        var machines = availability.requireAvailable(rental.getItems().stream().map(item ->
+                new AvailabilityWindow(item.getEquipment().getId(), item.getStartDate(), item.getExpectedReturnDate())).toList(), null);
+        machines.values().forEach(this::requireUsable);
         rental.confirm(clock.instant(), USER);
         return mapper.toResponse(rental);
     }

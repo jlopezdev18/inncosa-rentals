@@ -13,6 +13,6 @@ public record RentalResponse(UUID id, UUID clientId, String clientName, RentalSt
         Instant createdAt, String createdBy, Instant updatedAt, String updatedBy) {
     public record Item(UUID id, UUID equipmentId, String equipmentCode, String equipmentName,
             PricingType pricingType, BigDecimal unitPrice, int quantity, BigDecimal agreedPrice,
-            LocalDate startDate, LocalDate expectedReturnDate, RentalStatus status,
+            LocalDate startDate, LocalDate expectedReturnDate, LocalDate actualReturnDate, RentalStatus status,
             Instant createdAt, String createdBy, Instant updatedAt, String updatedBy) { }
 }
