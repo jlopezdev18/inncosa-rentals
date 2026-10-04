@@ -230,10 +230,75 @@ La API se habilita en `local` y `test` mediante `app.security.public-rentals-api
 La propiedad tiene valor por defecto `false` fuera de esos perfiles, siguiendo clientes y maquinas.
 Se usa `system` hasta implementar Cognito; este issue no implementa permisos por rol.
 
-MVP-009 valida estado basico, no solapamientos de fechas. Reservas y rentas activas con fechas
-superpuestas, extensiones y periodos de mantenimiento se validaran en MVP-010.
+MVP-010 valida fechas inclusivas al confirmar: una devolucion y un nuevo inicio el mismo dia son conflicto.
+Guardar o editar borradores no consulta solapamientos ni ocupa fechas. Se mantiene el rechazo por estado
+global `INACTIVE`/`MAINTENANCE` al guardar y confirmar.
+Items `RESERVED`, `ACTIVE` y `OVERDUE` ocupan fechas; `DRAFT`, `RETURNED` y `CANCELLED` no ocupan.
+Un item con `actualReturnDate` registrada tampoco bloquea. `OVERDUE`, o `ACTIVE` con devolucion esperada
+anterior a hoy sin devolver, bloquea sin fecha final. Hoy se calcula en `America/Tegucigalpa`.
+La validacion utiliza la fecha esperada vigente; MVP-012 reutilizara el servicio excluyendo solo el item extendido.
+Confirmaciones concurrentes y mantenimiento se serializan mediante bloqueos de maquinas en orden estable.
 La confirmacion cambia renta e items; conserva el estado global de la maquina.
 Pagos, estados financieros, entregas, devoluciones y extensiones se implementaran por separado.
+
+### Conflictos de disponibilidad (`409`)
+
+Se conservan `status`, `error`, `message`, `path` y `timestamp`. Solo los conflictos de disponibilidad agregan
+`conflicts`, con todos los periodos encontrados. `message` incluye codigo de maquina y fechas para la UI existente.
+
+```json
+{
+  "status": 409,
+  "error": "Conflict",
+  "message": "La máquina EQ-0001 está ocupada desde 2026-10-03 hasta 2026-10-05",
+  "path": "/api/v1/rentals/00000000-0000-0000-0000-000000000001/confirm",
+  "timestamp": "2026-10-03T18:00:00Z",
+  "conflicts": [{
+    "equipmentId": "00000000-0000-0000-0000-000000000002",
+    "equipmentCode": "EQ-0001",
+    "source": "RENTAL",
+    "referenceId": "00000000-0000-0000-0000-000000000003",
+    "rentalItemId": "00000000-0000-0000-0000-000000000004",
+    "startDate": "2026-10-03",
+    "endDate": "2026-10-05"
+  }]
+}
+```
+
+`source` es `RENTAL` o `MAINTENANCE`; `referenceId` identifica la renta o el periodo.
+`rentalItemId` es nulo para mantenimiento. Para ocupaciones abiertas, `endDate` es nulo y el mensaje
+indica "hasta registrar devolución". Los identificadores y fechas permiten integrar el calendario futuro;
+este issue no agrega enlaces a pantallas de calendario que aun no existen.
+
+### Periodos de mantenimiento
+
+Ruta base: `/api/v1/equipment/{id}/maintenance-periods`.
+
+| Metodo | Ruta | Respuesta |
+| --- | --- | --- |
+| GET | Ruta base | `200`, lista incluyendo cancelados, ordenada por inicio y UUID |
+| POST | Ruta base | `201`, periodo creado y header `Location` |
+| PUT | `/{periodId}` | `200`, periodo editado conservando identidad y creacion |
+| DELETE | `/{periodId}` | `200`, periodo cancelado con `cancelledAt`; repetir es idempotente |
+
+Body de creacion/edicion:
+
+```json
+{"startDate":"2026-10-03","endDate":"2026-10-05","reason":"Revisión preventiva"}
+```
+
+Fechas obligatorias e inclusivas; fin igual o posterior al inicio. Motivo obligatorio, recortado,
+con hasta 2000 caracteres. La respuesta incluye `id`, `equipmentId`, fechas, motivo, `createdAt`,
+`createdBy`, `updatedAt`, `updatedBy` y `cancelledAt` (nulo inicialmente). Usuario actual: `system`.
+
+Crear o editar valida contra rentas bloqueantes y mantenimiento vigente. Editar excluye el propio periodo.
+Cancelar libera las fechas y conserva el registro; editar un cancelado devuelve `409`.
+Los periodos no cambian `equipment.status`: un estado global de mantenimiento sigue bloqueando rentas
+independientemente de los periodos. Es posible registrar mantenimiento para equipos inactivos/en mantenimiento.
+
+Errores: `400` para campos invalidos; `404` para maquina/periodo inexistente o periodo de otra maquina;
+`409` para solapamientos o edicion de cancelado. Todo fallo conserva los datos anteriores.
+Acceso sujeto a `app.security.public-equipment-api`, como las APIs existentes de maquinas.
 
 ## Rutas base previstas
 

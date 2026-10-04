@@ -1,6 +1,7 @@
 package com.inncosa.rentals.shared.error;
 
 import jakarta.servlet.http.HttpServletRequest;
+import com.inncosa.rentals.availability.domain.AvailabilityConflictException;
 import java.time.Clock;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +37,10 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiErrorResponse> handleConflict(ConflictException exception, HttpServletRequest request) {
+        if (exception instanceof AvailabilityConflictException availability) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiErrorResponse(409, "Conflict",
+                    exception.getMessage(), request.getRequestURI(), clock.instant(), availability.getConflicts()));
+        }
         return buildResponse(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 

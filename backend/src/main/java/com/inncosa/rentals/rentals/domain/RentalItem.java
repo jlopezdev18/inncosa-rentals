@@ -34,6 +34,8 @@ public class RentalItem {
     private LocalDate startDate;
     @Column(name = "expected_return_date", nullable = false)
     private LocalDate expectedReturnDate;
+    @Column(name = "actual_return_date")
+    private LocalDate actualReturnDate;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private RentalStatus status;
@@ -79,6 +81,7 @@ public class RentalItem {
         updatedBy = user;
     }
     public UUID getId() { return id; }
+    public UUID getRentalId() { return rental.getId(); }
     public Equipment getEquipment() { return equipment; }
     public PricingType getPricingType() { return pricingType; }
     public BigDecimal getUnitPrice() { return unitPrice; }
@@ -86,6 +89,7 @@ public class RentalItem {
     public BigDecimal getAgreedPrice() { return agreedPrice; }
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getExpectedReturnDate() { return expectedReturnDate; }
+    public LocalDate getActualReturnDate() { return actualReturnDate; }
     public RentalStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public String getCreatedBy() { return createdBy; }

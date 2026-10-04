@@ -27,18 +27,20 @@ public class EquipmentService {
     private final EquipmentYearValidator yearValidator;
     private final EquipmentMapper equipmentMapper;
     private final Clock clock;
+    private final EquipmentLockService locks;
 
     public EquipmentService(
             EquipmentRepository equipmentRepository,
             EquipmentCodeGenerator codeGenerator,
             EquipmentYearValidator yearValidator,
             EquipmentMapper equipmentMapper,
-            Clock clock) {
+            Clock clock, EquipmentLockService locks) {
         this.equipmentRepository = equipmentRepository;
         this.codeGenerator = codeGenerator;
         this.yearValidator = yearValidator;
         this.equipmentMapper = equipmentMapper;
         this.clock = clock;
+        this.locks = locks;
     }
 
     @Transactional
@@ -77,7 +79,8 @@ public class EquipmentService {
     public EquipmentResponse update(UUID id, EquipmentUpdateRequest request) {
         yearValidator.validate(request.year());
 
-        Equipment equipment = getEquipment(id);
+        // Hibernate writes the entity's status too; serialize detail edits with status changes.
+        Equipment equipment = locks.lockAll(List.of(id)).get(id);
         equipment.updateDetails(
                 normalizeRequired(request.name()),
                 normalizeRequired(request.description()),
@@ -93,14 +96,14 @@ public class EquipmentService {
 
     @Transactional
     public EquipmentResponse updateStatus(UUID id, EquipmentStatusUpdateRequest request) {
-        Equipment equipment = getEquipment(id);
+        Equipment equipment = locks.lockAll(List.of(id)).get(id);
         equipment.changeStatus(request.status(), clock.instant(), SYSTEM_USER);
         return equipmentMapper.toResponse(equipment);
     }
 
     @Transactional
     public EquipmentResponse markInactive(UUID id) {
-        Equipment equipment = getEquipment(id);
+        Equipment equipment = locks.lockAll(List.of(id)).get(id);
         equipment.markInactive(clock.instant(), SYSTEM_USER);
         return equipmentMapper.toResponse(equipment);
     }

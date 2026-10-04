@@ -257,6 +257,23 @@ Campos conceptuales:
 
 ## Relaciones principales
 
+### Persistencia de disponibilidad en MVP-010
+
+- `V5__availability_and_maintenance.sql` amplia los estados de `rentals` y `rental_items` con
+  `ACTIVE`, `OVERDUE`, `RETURNED` y `CANCELLED`, sin cambiar registros existentes.
+- `rental_items.actual_return_date` es opcional y no puede ser anterior al inicio.
+  La API lo expone como `actualReturnDate`; su registro operativo queda para el flujo de devoluciones.
+- La ocupacion se decide por el estado del item, independientemente del encabezado.
+  Una renta activa vencida o atrasada sin devolucion tiene intervalo abierto.
+- `maintenance_periods` contiene UUID, FK de maquina, fechas inclusivas, motivo, metadatos de
+  creacion/edicion y `cancelled_at`. Cancelar conserva el historial y libera la ocupacion.
+- Indices por maquina/estado/fechas en items y por maquina/fechas en mantenimiento vigente.
+- Las escrituras de ocupacion bloquean las filas de maquinas en orden UUID dentro de la misma transaccion.
+  El servicio compartido requiere una transaccion existente; futuros flujos deben validar y persistir
+  sin soltar esos bloqueos. Las extensiones excluyen solo su propio item, nunca la renta completa.
+- Se mantienen PostgreSQL local y las restricciones existentes. La compatibilidad de estos bloqueos con
+  Aurora DSQL sigue pendiente para la fase AWS; este issue no despliega ni modifica recursos AWS.
+
 ### Persistencia de rentas en MVP-009
 
 - Migracion `V4__create_rentals.sql`: crea `rentals` y `rental_items` sin modificar clientes ni maquinas existentes.

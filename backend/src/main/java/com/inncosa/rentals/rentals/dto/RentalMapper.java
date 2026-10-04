@@ -11,7 +11,7 @@ public class RentalMapper {
                 rental.getItems().stream().map(item -> new RentalResponse.Item(item.getId(),
                         item.getEquipment().getId(), item.getEquipment().getCode(), item.getEquipment().getName(),
                         item.getPricingType(), item.getUnitPrice(), item.getQuantity(), item.getAgreedPrice(),
-                        item.getStartDate(), item.getExpectedReturnDate(), item.getStatus(),
+                        item.getStartDate(), item.getExpectedReturnDate(), item.getActualReturnDate(), item.getStatus(),
                         item.getCreatedAt(), item.getCreatedBy(), item.getUpdatedAt(), item.getUpdatedBy())).toList(),
                 rental.getCreatedAt(), rental.getCreatedBy(), rental.getUpdatedAt(), rental.getUpdatedBy());
     }
