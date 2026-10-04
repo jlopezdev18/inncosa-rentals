@@ -28,6 +28,7 @@ public class RestExceptionHandler {
 
     @ExceptionHandler({
             BadRequestException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
             HttpMessageNotReadableException.class,
             MethodArgumentNotValidException.class
     })
@@ -58,6 +59,10 @@ public class RestExceptionHandler {
     }
 
     private String resolveBadRequestMessage(Exception exception) {
+        if (exception instanceof HttpMessageNotReadableException
+                || exception instanceof org.springframework.web.method.annotation.MethodArgumentTypeMismatchException) {
+            return "Solicitud inválida. Revisa los campos enviados.";
+        }
         if (exception instanceof MethodArgumentNotValidException validationException) {
             return validationException.getBindingResult().getFieldErrors().stream()
                     .findFirst()
@@ -65,5 +70,10 @@ public class RestExceptionHandler {
                     .orElse("Request validation failed");
         }
         return exception.getMessage();
+    }
+
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleConcurrentEdit(Exception exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "La nota cambió. Recarga la versión vigente antes de guardar", request);
     }
 }

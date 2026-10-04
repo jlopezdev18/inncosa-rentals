@@ -28,3 +28,5 @@ app:
   security:
     public-equipment-api: false
     public-clients-api: false
+    public-rentals-api: false
+    public-audit-api: false

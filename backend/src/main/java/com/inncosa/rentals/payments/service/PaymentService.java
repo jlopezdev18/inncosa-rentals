@@ -2,7 +2,8 @@ package com.inncosa.rentals.payments.service;
 
 import com.inncosa.rentals.payments.domain.*;
 import com.inncosa.rentals.payments.dto.*;
-import com.inncosa.rentals.payments.repository.PaymentVoidAuditRepository;
+import com.inncosa.rentals.audit.domain.*;
+import com.inncosa.rentals.audit.service.*;
 import com.inncosa.rentals.rentals.domain.*;
 import com.inncosa.rentals.rentals.repository.RentalRepository;
 import com.inncosa.rentals.shared.error.*;
@@ -17,12 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PaymentService {
     private final RentalRepository rentals;
-    private final PaymentVoidAuditRepository audits;
+    private final AuditService audit;
     private final Clock clock;
 
-    public PaymentService(RentalRepository rentals, PaymentVoidAuditRepository audits, Clock clock) {
+    public PaymentService(RentalRepository rentals, AuditService audit, Clock clock) {
         this.rentals = rentals;
-        this.audits = audits;
+        this.audit = audit;
         this.clock = clock;
     }
 
@@ -52,6 +53,8 @@ public class PaymentService {
         String user = CurrentActor.name();
         Payment payment = Payment.create(rental, request, now, user);
         rental.addPayment(payment, now, user);
+        audit.record(AuditAction.CREATE, AuditEntityType.PAYMENT, payment.getId(), null, rentalId,
+                new AuditSnapshot(), BusinessAuditSnapshots.payment(payment));
         return PaymentResponse.from(payment);
     }
 
@@ -66,8 +69,10 @@ public class PaymentService {
         }
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         String user = CurrentActor.name();
+        var previous = BusinessAuditSnapshots.payment(payment);
         payment.voidPayment(request.reason(), now, user);
-        audits.save(new PaymentVoidAudit(paymentId, request.reason(), now, user));
+        audit.record(AuditAction.VOID, AuditEntityType.PAYMENT, paymentId, null, rentalId,
+                previous, BusinessAuditSnapshots.payment(payment));
         rental.touch(now, user);
         return PaymentResponse.from(payment);
     }

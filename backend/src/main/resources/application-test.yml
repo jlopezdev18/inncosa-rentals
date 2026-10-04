@@ -4,6 +4,7 @@ app:
     public-equipment-api: true
     public-clients-api: true
     public-rentals-api: true
+    public-audit-api: true
 
 spring:
   flyway:

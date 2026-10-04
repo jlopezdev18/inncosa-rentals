@@ -60,7 +60,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
     @BeforeEach
     void seed() throws Exception {
         // TRUNCATE is confined to this suite's disposable Testcontainers database.
-        jdbc.execute("truncate table clients, equipment, rentals, rental_items cascade");
+        jdbc.execute("truncate table audit_logs, clients, equipment, rentals, rental_items cascade");
         client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999")).get("id").asText());
         machine = UUID.fromString(create("/api/v1/equipment", Map.of("name", "Taladro", "description", "Prueba")).get("id").asText());
     }
@@ -148,13 +148,14 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(status().isBadRequest());
         String request = "{\"reason\":\"Corregir importe\"}";
         mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
-        var audit = jdbc.queryForMap("select * from payment_void_audits");
-        assertThat(audit.get("previous_status")).isEqualTo("RECORDED");
-        assertThat(audit.get("new_status")).isEqualTo("VOIDED");
-        assertThat(audit.get("created_by")).isEqualTo("system");
-        assertThat(audit.get("reason")).isEqualTo("Corregir importe");
+        var audit = jdbc.queryForMap("select * from audit_logs where action = 'VOID'");
+        assertThat(json.readTree(audit.get("previous_values").toString()).get("status").asText()).isEqualTo("RECORDED");
+        assertThat(json.readTree(audit.get("new_values").toString()).get("status").asText()).isEqualTo("VOIDED");
+        assertThat(audit.get("actor")).isEqualTo("system");
+        assertThat(audit.values().toString()).doesNotContain("Corregir importe");
         mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("select count(*) from payment_void_audits", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where action = 'VOID'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from payment_void_audits", Integer.class)).isZero();
         mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Otra\"}"))
                 .andExpect(status().isConflict());
         assertThat(create(url + "/payments", body).get("status").asText()).isEqualTo("VOIDED");
@@ -312,7 +313,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(post(url + "/payments/" + paid.get("id").asText() + "/void").with(user("administrador"))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Error\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.voidedBy").value("administrador"));
-        assertThat(jdbc.queryForObject("select created_by from payment_void_audits", String.class)).isEqualTo("administrador");
+        assertThat(jdbc.queryForObject("select actor from audit_logs where action = 'VOID'", String.class)).isEqualTo("administrador");
     }
 
     @ParameterizedTest

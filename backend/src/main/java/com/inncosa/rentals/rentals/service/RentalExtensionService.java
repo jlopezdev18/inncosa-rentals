@@ -1,6 +1,8 @@
 package com.inncosa.rentals.rentals.service;
 
 import com.inncosa.rentals.availability.dto.AvailabilityWindow;
+import com.inncosa.rentals.audit.domain.*;
+import com.inncosa.rentals.audit.service.*;
 import com.inncosa.rentals.availability.service.AvailabilityService;
 import com.inncosa.rentals.equipment.domain.EquipmentStatus;
 import com.inncosa.rentals.rentals.domain.*;
@@ -23,13 +25,15 @@ public class RentalExtensionService {
     private final AvailabilityService availability;
     private final Clock clock;
     private final ZoneId zone;
+    private final AuditService audit;
 
     public RentalExtensionService(RentalRepository rentals, AvailabilityService availability, Clock clock,
-            @Value("${app.time-zone:America/Tegucigalpa}") String zone) {
+            @Value("${app.time-zone:America/Tegucigalpa}") String zone, AuditService audit) {
         this.rentals = rentals;
         this.availability = availability;
         this.clock = clock;
         this.zone = ZoneId.of(zone);
+        this.audit = audit;
     }
     @Transactional(readOnly = true)
     public List<RentalExtensionResponse> list(UUID rentalId, UUID itemId) {
@@ -60,10 +64,15 @@ public class RentalExtensionService {
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         String user = CurrentActor.name();
         RentalExtension extension = RentalExtension.create(item, request, now, user);
+        var previous = BusinessAuditSnapshots.rental(rental);
         LocalDate today = LocalDate.now(clock.withZone(zone));
         item.addExtension(extension, today, now, user);
         rental.refreshOverdueStatus(today);
         rental.touch(now, user);
+        audit.record(AuditAction.EXTEND, AuditEntityType.RENTAL_EXTENSION, extension.getId(), item.getEquipment().getId(), rentalId,
+                new AuditSnapshot(), BusinessAuditSnapshots.extension(extension, item));
+        audit.record(AuditAction.UPDATE, AuditEntityType.RENTAL, rentalId, item.getEquipment().getId(), rentalId,
+                previous, BusinessAuditSnapshots.rental(rental));
         return RentalExtensionResponse.from(extension);
     }
     private RentalItem item(Rental rental, UUID itemId) {
