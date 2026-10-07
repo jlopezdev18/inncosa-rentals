@@ -30,3 +30,4 @@ app:
     public-clients-api: false
     public-rentals-api: false
     public-audit-api: false
+    public-reports-api: false

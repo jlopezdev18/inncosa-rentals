@@ -3,7 +3,7 @@
 import { AppShell, Box, Burger, Button, Group, Stack, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
-  IconCalendarWeek, IconCash, IconDashboard, IconPlus, IconTools, IconTruckDelivery, IconUsers,
+  IconCalendarWeek, IconCash, IconChartBar, IconDashboard, IconPlus, IconTools, IconTruckDelivery, IconUsers,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -15,6 +15,7 @@ const navItems = [
   { label: 'Máquinas', icon: IconTools, href: '/equipment' },
   { label: 'Clientes', icon: IconUsers, href: '/clients' },
   { label: 'Rentas', icon: IconTruckDelivery, href: '/rentals' },
+  { label: 'Reportes', icon: IconChartBar, href: '/reports' },
   { label: 'Pagos', icon: IconCash, href: null },
   { label: 'Calendario', icon: IconCalendarWeek, href: null },
 ];

@@ -7,6 +7,7 @@ import { IconAlertCircle, IconArrowLeft, IconCheck, IconDeviceFloppy } from '@ta
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { reportKeys } from '@/features/reports/queries';
 
 import { clientsApi } from './api';
 import { clientKeys } from './queries';
@@ -48,7 +49,10 @@ export function ClientForm({ client }: { client?: Client }) {
     mutationFn: (values: ClientRequest) => client ? clientsApi.update(client.id, values) : clientsApi.create(values),
     onSuccess: async (saved) => {
       queryClient.setQueryData(clientKeys.detail(saved.id), saved);
-      await queryClient.invalidateQueries({ queryKey: clientKeys.lists, refetchType: 'none' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: clientKeys.lists, refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+      ]);
       notifications.show({
         title: editing ? 'Cambios guardados' : 'Cliente registrado', message: saved.name,
         color: 'green', icon: <IconCheck size={18} />,

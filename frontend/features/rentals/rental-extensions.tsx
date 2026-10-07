@@ -19,6 +19,7 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { reportKeys } from "@/features/reports/queries";
 import { rentalsApi, RentalApiError } from "./api";
 import {
   type RentalItem,
@@ -83,6 +84,7 @@ export function RentalExtensions({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["rentals"] }),
         queryClient.invalidateQueries({ queryKey: ["calendar"] }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
       ]);
     },
   });

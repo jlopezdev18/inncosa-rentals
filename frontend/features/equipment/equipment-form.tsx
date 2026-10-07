@@ -7,6 +7,7 @@ import { IconAlertCircle, IconArrowLeft, IconCheck, IconDeviceFloppy } from '@ta
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { reportKeys } from '@/features/reports/queries';
 
 import { equipmentApi } from './api';
 import { EquipmentStatusBadge } from './equipment-status-badge';
@@ -52,7 +53,10 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
       : equipmentApi.create(values),
     onSuccess: async (saved) => {
       queryClient.setQueryData(equipmentKeys.detail(saved.id), saved);
-      await queryClient.invalidateQueries({ queryKey: equipmentKeys.list, refetchType: 'none' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: equipmentKeys.list, refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+      ]);
       notifications.show({
         title: editing ? 'Cambios guardados' : 'Máquina registrada',
         message: `${saved.name} · ${saved.code}`,

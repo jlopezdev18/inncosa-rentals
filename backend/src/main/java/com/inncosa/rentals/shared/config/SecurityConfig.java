@@ -15,16 +15,19 @@ public class SecurityConfig {
     private final boolean publicClientsApi;
     private final boolean publicRentalsApi;
     private final boolean publicAuditApi;
+    private final boolean publicReportsApi;
 
     public SecurityConfig(
             @Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi,
             @Value("${app.security.public-clients-api:false}") boolean publicClientsApi,
             @Value("${app.security.public-rentals-api:false}") boolean publicRentalsApi,
-            @Value("${app.security.public-audit-api:false}") boolean publicAuditApi) {
+            @Value("${app.security.public-audit-api:false}") boolean publicAuditApi,
+            @Value("${app.security.public-reports-api:false}") boolean publicReportsApi) {
         this.publicEquipmentApi = publicEquipmentApi;
         this.publicClientsApi = publicClientsApi;
         this.publicRentalsApi = publicRentalsApi;
         this.publicAuditApi = publicAuditApi;
+        this.publicReportsApi = publicReportsApi;
     }
 
     @Bean
@@ -55,6 +58,9 @@ public class SecurityConfig {
 
                     if (publicAuditApi) {
                         authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/audit-logs").permitAll();
+                    }
+                    if (publicReportsApi) {
+                        authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/reports/**").permitAll();
                     }
                     authorize.anyRequest().denyAll();
                 });

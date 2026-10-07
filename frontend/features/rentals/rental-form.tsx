@@ -7,6 +7,7 @@ import { IconAlertCircle, IconArrowLeft, IconCheck, IconPlus, IconTrash } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { reportKeys } from '@/features/reports/queries';
 import { useClientList } from '@/features/clients/queries';
 import { useEquipmentList } from '@/features/equipment/queries';
 import { rentalsApi } from './api';
@@ -56,7 +57,10 @@ export function RentalForm({ rental }: { rental?: Rental }) {
     mutationFn: (values: RentalRequest) => rental ? rentalsApi.update(rental.id, values) : rentalsApi.create(values),
     onSuccess: async saved => {
       queryClient.setQueryData(rentalKeys.detail(saved.id), saved);
-      await queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: 'none' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+      ]);
       notifications.show({ title: 'Borrador guardado', message: saved.clientName, color: 'green', icon: <IconCheck size={18} /> });
       router.push(`/rentals/${saved.id}`);
     },

@@ -18,6 +18,7 @@ import { notifications } from "@mantine/notifications";
 import { IconAlertCircle, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { reportKeys } from "@/features/reports/queries";
 import { rentalsApi, RentalApiError } from "./api";
 import { rentalKeys, useRental } from "./queries";
 import { RentalForm } from "./rental-form";
@@ -41,10 +42,10 @@ export function RentalDetail({
     mutationFn: () => rentalsApi.confirm(id),
     onSuccess: async (saved) => {
       queryClient.setQueryData(rentalKeys.detail(id), saved);
-      await queryClient.invalidateQueries({
-        queryKey: rentalKeys.list,
-        refetchType: "none",
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: "none" }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+      ]);
       close();
       notifications.show({
         title: "Renta reservada",
