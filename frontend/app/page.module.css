@@ -4,7 +4,7 @@
 
 .brandMark {
   align-items: center;
-  background: var(--mantine-color-blue-7);
+  background: var(--mantine-color-dark-6);
   border-radius: var(--mantine-radius-md);
   color: var(--mantine-color-white);
   display: flex;

@@ -4,7 +4,7 @@ Aplicacion PWA para controlar rentas de maquinas y equipos de Ferreteria Inncosa
 
 ## Estado del proyecto
 
-Fase actual: **MVP-014 - Calendarios general e individual - implementados localmente**.
+Fase actual: **MVP-018 - PWA basica e identidad de Inncosa - implementadas localmente**.
 
 El monorepo incluye frontend Next.js, backend Spring Boot y gestion de maquinas, clientes y rentas.
 Las rentas permiten guardar borradores con multiples maquinas y confirmarlos como reservas.
@@ -14,6 +14,9 @@ Las rentas admiten multiples pagos, anulaciones con razon y auditoria, y extensi
 con historial, validacion de disponibilidad y recalculo de saldo. Estos flujos se operan desde el detalle de renta.
 Los calendarios general e individual muestran rentas, fechas previstas, devoluciones registradas,
 extensiones y mantenimiento, con filtros y atrasos calculados usando la fecha de Honduras.
+La aplicacion incorpora el logo original de Inncosa, menu lateral rojo y botones gris oscuro.
+La PWA tiene manifiesto, iconos y cache de recursos publicos con pagina sin conexion.
+Las operaciones y datos de negocio requieren internet; la sincronizacion offline corresponde a MVP-024.
 
 ## Alcance aprobado del MVP
 
@@ -130,6 +133,7 @@ Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy ve
 - [Verificacion de MVP-010](docs/mvp-010-verification.md)
 - [Verificacion de MVP-011 y MVP-012](docs/mvp-011-012-verification.md)
 - [Verificacion de MVP-014](docs/mvp-014-verification.md)
+- [Verificacion de MVP-018](docs/mvp-018-verification.md)
 - [Decisiones](docs/decisions/)
 
 ## Linear
@@ -160,5 +164,5 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 20. Infraestructura con AWS SAM - pendiente.
 21. Presupuestos y alertas - pendiente.
 22. Despliegue en AWS - pendiente.
-23. PWA y funcionamiento sin conexion - pendiente.
+23. PWA instalable y pagina sin conexion - implementadas localmente con MVP-018; offline completo pendiente de MVP-024.
 24. Seguridad, costos y documentacion final - pendiente.

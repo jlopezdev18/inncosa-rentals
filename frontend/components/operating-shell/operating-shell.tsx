@@ -6,7 +6,11 @@ import {
   IconCalendarWeek, IconCash, IconChartBar, IconDashboard, IconPlus, IconTools, IconTruckDelivery, IconUsers,
 } from '@tabler/icons-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+
+import { ConnectionNotice } from '@/components/pwa/connection-notice';
+import { InstallControl } from '@/components/pwa/install-control';
 
 import styles from './operating-shell.module.css';
 
@@ -36,7 +40,7 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Abrir o cerrar menú" />
-            <Box className={styles.brandMark}><IconTools size={22} stroke={1.8} /></Box>
+            <Image src="/brand/inncosa-logo.png" alt="Logo de Inncosa" width={78} height={48} unoptimized className={styles.brandLogo} />
             <Box>
               <Title order={4}>Inncosa Rentas</Title>
               <Text size="xs" c="dimmed">Control operativo</Text>
@@ -47,8 +51,8 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
           </Button>
         </Group>
       </AppShell.Header>
-      <AppShell.Navbar p="md">
-        <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="md" px="sm">Operación</Text>
+      <AppShell.Navbar p="md" className={styles.navbar}>
+        <Text size="xs" fw={700} c="white" tt="uppercase" mb="md" px="sm">Operación</Text>
         <Stack gap="xs">
           {navItems.map((item) => {
             const active = item.href === '/' ? pathname === '/' : Boolean(item.href && pathname.startsWith(item.href));
@@ -58,8 +62,7 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
                 component={Link}
                 href={item.href}
                 className={styles.navButton}
-                variant={active ? 'light' : 'subtle'}
-                color={active ? 'blue' : 'gray'}
+                variant="subtle"
                 leftSection={<item.icon size={18} />}
                 aria-current={active ? 'page' : undefined}
                 onClick={close}
@@ -71,8 +74,9 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </Stack>
+        <Box mt="auto" pt="xl"><InstallControl /></Box>
       </AppShell.Navbar>
-      <AppShell.Main><Box className={styles.content}>{children}</Box></AppShell.Main>
+      <AppShell.Main><Box className={styles.content}><ConnectionNotice />{children}</Box></AppShell.Main>
     </AppShell>
   );
 }
