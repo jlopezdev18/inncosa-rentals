@@ -1,8 +1,14 @@
 import type { Rental, RentalRequest, Payment, PaymentRequest, RentalExtension, ExtensionRequest } from './types';
 
 const url = '/api/v1/rentals';
+type Conflict = { equipmentId: string; equipmentCode: string; startDate: string };
+function parseConflicts(body: unknown): Conflict[] {
+  if (!body || typeof body !== 'object' || !('conflicts' in body) || !Array.isArray(body.conflicts)) return [];
+  return body.conflicts.filter((item): item is Conflict => Boolean(item && typeof item === 'object'
+    && typeof item.equipmentId === 'string' && typeof item.equipmentCode === 'string' && typeof item.startDate === 'string'));
+}
 export class RentalApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(message: string, public readonly status: number, public readonly conflicts: Conflict[] = []) {
     super(message);
     this.name = 'RentalApiError';
   }
@@ -25,7 +31,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (response.status === 401 || response.status === 403) {
       throw new RentalApiError('No tienes permiso para realizar esta operación.', response.status);
     }
-    throw new RentalApiError(message ?? 'No pudimos completar la operación. Intenta de nuevo.', response.status);
+    throw new RentalApiError(message ?? 'No pudimos completar la operación. Intenta de nuevo.', response.status, parseConflicts(body));
   }
   return response.json() as Promise<T>;
 }

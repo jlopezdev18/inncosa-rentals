@@ -19,6 +19,8 @@ import { IconAlertCircle, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { reportKeys } from "@/features/reports/queries";
+import { calendarKeys } from "@/features/calendar/queries";
+import { ConflictCalendarLinks } from "@/features/calendar/conflict-calendar-links";
 import { rentalsApi, RentalApiError } from "./api";
 import { rentalKeys, useRental } from "./queries";
 import { RentalForm } from "./rental-form";
@@ -45,6 +47,7 @@ export function RentalDetail({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: "none" }),
         queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+        queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
       ]);
       close();
       notifications.show({
@@ -278,6 +281,7 @@ export function RentalDetail({
           {confirmation.isError ? (
             <Alert color="red" role="alert">
               {confirmation.error.message}
+              <ConflictCalendarLinks error={confirmation.error} />
             </Alert>
           ) : null}
           <Group justify="flex-end">

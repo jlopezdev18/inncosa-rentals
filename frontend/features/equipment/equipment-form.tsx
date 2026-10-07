@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { reportKeys } from '@/features/reports/queries';
+import { calendarKeys } from '@/features/calendar/queries';
 
 import { equipmentApi } from './api';
 import { EquipmentStatusBadge } from './equipment-status-badge';
@@ -56,6 +57,7 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: equipmentKeys.list, refetchType: 'none' }),
         queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+        queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
       ]);
       notifications.show({
         title: editing ? 'Cambios guardados' : 'Máquina registrada',

@@ -6,6 +6,7 @@ app:
     public-rentals-api: true
     public-audit-api: true
     public-reports-api: true
+    public-calendar-api: true
 
 spring:
   flyway:

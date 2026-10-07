@@ -314,6 +314,12 @@ Los eventos se generarán desde:
 - `RentalExtension`.
 - `MaintenancePeriod`.
 
+MVP-014 implementa esta proyección mediante consultas por rango en el módulo `calendar`.
+El contrato conserva finales inclusivos y usa fecha final nula para rentas atrasadas
+sin devolución. El estado efectivo y los días de atraso se calculan al consultar con
+la fecha de Honduras; no se guardan columnas o eventos duplicados. El historial de
+extensiones conserva identificadores propios y la fecha vigente proviene del item.
+
 ## Persistencia de pagos y extensiones en MVP-011/MVP-012
 
 - `V6__payments_and_extensions.sql` agrega `payments`, `rental_extensions` y `payment_void_audits`.

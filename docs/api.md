@@ -269,7 +269,7 @@ Se conservan `status`, `error`, `message`, `path` y `timestamp`. Solo los confli
 `source` es `RENTAL` o `MAINTENANCE`; `referenceId` identifica la renta o el periodo.
 `rentalItemId` es nulo para mantenimiento. Para ocupaciones abiertas, `endDate` es nulo y el mensaje
 indica "hasta registrar devolución". Los identificadores y fechas permiten integrar el calendario futuro;
-este issue no agrega enlaces a pantallas de calendario que aun no existen.
+MVP-014 agrega enlaces a `/equipment/{equipmentId}/calendar?date={startDate}` en los conflictos de confirmación y extensión.
 
 ### Periodos de mantenimiento
 
@@ -300,10 +300,6 @@ independientemente de los periodos. Es posible registrar mantenimiento para equi
 Errores: `400` para campos invalidos; `404` para maquina/periodo inexistente o periodo de otra maquina;
 `409` para solapamientos o edicion de cancelado. Todo fallo conserva los datos anteriores.
 Acceso sujeto a `app.security.public-equipment-api`, como las APIs existentes de maquinas.
-
-## Rutas base previstas
-
-- `/api/v1/calendar`
 
 ## Pagos y saldos (MVP-011)
 
@@ -538,3 +534,50 @@ No incluye graficas, exportaciones, historial por maquina, entregas ni devolucio
 Los reportes de rentadas, atrasadas y proximos vencimientos pueden estar vacios mientras
 no exista el flujo de entrega. Reconocen los estados actuales sin convertir reservas en
 entregas ni modificar estados durante consultas; las pruebas preparan esos estados como fixtures.
+
+## Calendario — MVP-014
+
+`GET /api/v1/calendar` proyecta eventos desde rentas, items, extensiones y mantenimiento.
+No crea eventos persistidos ni modifica estados o auditoría al consultar.
+
+| Parámetro | Regla |
+| --- | --- |
+| `from`, `to` | Obligatorios, `YYYY-MM-DD`, límites inclusivos; máximo 366 días, años 1–9998 |
+| `equipmentId` | UUID opcional; omitir para calendario general |
+| `types` | Tipos separados por coma; omitir para todos |
+| `status` | Opcional: `RESERVED`, `ACTIVE`, `OVERDUE`, `RETURNED`; aplica al estado efectivo del item y excluye mantenimiento |
+
+Tipos: `RENTAL`, `DELIVERY` (entrega prevista), `EXPECTED_RETURN`, `RETURN`,
+`EXTENSION`, `MAINTENANCE`. Los borradores y cancelados se excluyen.
+
+La respuesta es `{ from, to, today, timeZone, events }`. `today` y el cálculo de
+atrasos usan la zona configurada, por defecto `America/Tegucigalpa`.
+Cada evento contiene:
+
+- `id` estable (`TIPO:UUID`), `type`, `title`, `startDate`, `endDate` inclusiva.
+- `equipmentId`, `equipmentCode`, `equipmentName`.
+- `rentalId`, `rentalItemId`, `clientId`, `clientName`, `extensionId`, `maintenanceId`;
+  referencias no aplicables son nulas.
+- `status` efectivo, `overdueDays`, `openEnded`; mantenimiento tiene estado nulo.
+- `expectedReturnDate`, `actualReturnDate`, `previousReturnDate`, `newReturnDate`, `reason`;
+  campos no aplicables son nulos.
+
+El periodo de renta usa la devolución real cuando existe, o la fecha esperada vigente.
+Un item sin devolución está atrasado si es `OVERDUE`, o si es `ACTIVE` y su fecha
+esperada es anterior a hoy. Su periodo de renta tiene `endDate: null` y
+`openEnded: true`: también aparece en rangos futuros hasta registrar devolución.
+`overdueDays` nunca es negativo. Una devolución real prevalece sobre el estado persistido.
+La fecha de inicio representa entrega prevista; no constituye prueba de entrega real.
+La devolución esperada solo aparece para items pendientes. Cada extensión ocupa desde
+el día posterior a `previousReturnDate` hasta `newReturnDate`, conservando su historial.
+
+Se devuelven únicamente eventos que intersectan el rango, ordenados por fecha inicial,
+código de máquina e identificador. Parámetros inválidos devuelven `400`; máquina
+inexistente, `404`. Un rango válido sin eventos devuelve `200` con lista vacía.
+
+`app.security.public-calendar-api` es `false` por defecto, `true` en `local`/`test`.
+Habilitada permite solo GET; deshabilitada rechaza la consulta con `403`, conservando
+el patrón de seguridad anterior a la integración de Cognito.
+
+Las pantallas son `/calendar` y `/equipment/{id}/calendar`. La segunda admite
+`?date=YYYY-MM-DD` para posicionar el calendario al revisar un conflicto.
