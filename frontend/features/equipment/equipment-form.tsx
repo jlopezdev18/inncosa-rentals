@@ -95,7 +95,7 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
         <form onSubmit={form.onSubmit(submit)} noValidate>
           <Stack gap="lg">
             {equipment ? (
-              <Group justify="space-between"><Text fw={600} c="blue">{equipment.code}</Text><EquipmentStatusBadge status={equipment.status} /></Group>
+              <Group justify="space-between"><Text fw={600} c="dark">{equipment.code}</Text><EquipmentStatusBadge status={equipment.status} /></Group>
             ) : (
               <Text size="sm" c="dimmed">El código se asigna automáticamente al guardar.</Text>
             )}

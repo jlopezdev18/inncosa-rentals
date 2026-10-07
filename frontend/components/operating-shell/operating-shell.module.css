@@ -1,17 +1,41 @@
-.brandMark {
-  align-items: center;
-  background: var(--mantine-color-blue-7);
-  border-radius: var(--mantine-radius-md);
-  color: white;
-  display: flex;
+.brandLogo {
+  background: white;
   flex-shrink: 0;
-  height: 40px;
-  justify-content: center;
-  width: 40px;
+  object-fit: contain;
+}
+
+.navbar {
+  background: var(--mantine-color-inncosa-7);
+  border-inline-end: none;
+  color: white;
+  overflow-y: auto;
 }
 
 .navButton {
+  --button-justify: flex-start;
+  background: transparent;
+  color: white;
   justify-content: flex-start;
+}
+
+.navButton[aria-current='page'] {
+  background: var(--mantine-color-inncosa-9);
+}
+
+.navButton:not(:disabled):not([data-disabled]):hover {
+  background: var(--mantine-color-inncosa-8);
+  color: white;
+}
+
+.navButton:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.navButton:disabled,
+.navButton[data-disabled] {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .content {

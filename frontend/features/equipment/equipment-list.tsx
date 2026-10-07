@@ -78,7 +78,7 @@ export function EquipmentList() {
     {
       label: "Total registradas",
       value: equipment.length,
-      color: "blue",
+      color: "dark",
       icon: IconTools,
     },
     {
@@ -269,7 +269,7 @@ export function EquipmentList() {
                       {filtered.map((item) => (
                         <Table.Tr key={item.id}>
                           <Table.Td>
-                            <Text size="sm" fw={600} c="blue">
+                            <Text size="sm" fw={600} c="dark">
                               {item.code}
                             </Text>
                           </Table.Td>
@@ -311,7 +311,7 @@ export function EquipmentList() {
                   {filtered.map((item) => (
                     <Card key={item.id} withBorder padding="md">
                       <Group justify="space-between" mb="sm">
-                        <Text c="blue" size="sm" fw={600}>
+                        <Text c="dark" size="sm" fw={600}>
                           {item.code}
                         </Text>
                         <EquipmentStatusBadge status={item.status} />

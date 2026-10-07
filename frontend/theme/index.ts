@@ -1,7 +1,10 @@
 import { createTheme, rem } from '@mantine/core';
 
+export const brandColor = '#9D4148';
+
 export const theme = createTheme({
-  primaryColor: 'blue',
+  primaryColor: 'dark',
+  primaryShade: 6,
   fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   headings: {
     fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -20,16 +23,16 @@ export const theme = createTheme({
   },
   colors: {
     inncosa: [
-      '#eef6ff',
-      '#d9ebff',
-      '#afd6ff',
-      '#80bfff',
-      '#5dadfb',
-      '#439ff7',
-      '#2f92ef',
-      '#1f7ed6',
-      '#1764ad',
-      '#124f89',
+      '#fbf4f4',
+      '#f2e2e3',
+      '#e7c7c9',
+      '#d9a5a9',
+      '#c78389',
+      '#b5636a',
+      '#ad5058',
+      brandColor,
+      '#87373d',
+      '#722e34',
     ],
   },
 });
