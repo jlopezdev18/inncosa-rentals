@@ -20,6 +20,7 @@ import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { reportKeys } from "@/features/reports/queries";
+import { ConflictCalendarLinks } from "@/features/calendar/conflict-calendar-links";
 import { rentalsApi, RentalApiError } from "./api";
 import {
   type RentalItem,
@@ -192,6 +193,7 @@ export function RentalExtensions({
                 {uncertain
                   ? "No pudimos confirmar el resultado. Reintenta con los mismos datos; la extensión no se duplicará."
                   : mutation.error.message}
+                <ConflictCalendarLinks error={mutation.error} />
               </Alert>
             ) : null}
             <Box

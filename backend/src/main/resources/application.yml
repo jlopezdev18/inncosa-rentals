@@ -31,3 +31,4 @@ app:
     public-rentals-api: false
     public-audit-api: false
     public-reports-api: false
+    public-calendar-api: false

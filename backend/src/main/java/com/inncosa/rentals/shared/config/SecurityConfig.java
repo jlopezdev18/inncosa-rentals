@@ -16,18 +16,21 @@ public class SecurityConfig {
     private final boolean publicRentalsApi;
     private final boolean publicAuditApi;
     private final boolean publicReportsApi;
+    private final boolean publicCalendarApi;
 
     public SecurityConfig(
             @Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi,
             @Value("${app.security.public-clients-api:false}") boolean publicClientsApi,
             @Value("${app.security.public-rentals-api:false}") boolean publicRentalsApi,
             @Value("${app.security.public-audit-api:false}") boolean publicAuditApi,
-            @Value("${app.security.public-reports-api:false}") boolean publicReportsApi) {
+            @Value("${app.security.public-reports-api:false}") boolean publicReportsApi,
+            @Value("${app.security.public-calendar-api:false}") boolean publicCalendarApi) {
         this.publicEquipmentApi = publicEquipmentApi;
         this.publicClientsApi = publicClientsApi;
         this.publicRentalsApi = publicRentalsApi;
         this.publicAuditApi = publicAuditApi;
         this.publicReportsApi = publicReportsApi;
+        this.publicCalendarApi = publicCalendarApi;
     }
 
     @Bean
@@ -61,6 +64,9 @@ public class SecurityConfig {
                     }
                     if (publicReportsApi) {
                         authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/reports/**").permitAll();
+                    }
+                    if (publicCalendarApi) {
+                        authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/calendar").permitAll();
                     }
                     authorize.anyRequest().denyAll();
                 });

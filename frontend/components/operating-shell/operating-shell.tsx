@@ -17,7 +17,7 @@ const navItems = [
   { label: 'Rentas', icon: IconTruckDelivery, href: '/rentals' },
   { label: 'Reportes', icon: IconChartBar, href: '/reports' },
   { label: 'Pagos', icon: IconCash, href: null },
-  { label: 'Calendario', icon: IconCalendarWeek, href: null },
+  { label: 'Calendario', icon: IconCalendarWeek, href: '/calendar' },
 ];
 
 export function OperatingShell({ children }: { children: React.ReactNode }) {
