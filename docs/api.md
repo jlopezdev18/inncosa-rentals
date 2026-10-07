@@ -2,7 +2,8 @@
 
 Documento de diseno de la API.
 
-Estado: se documentan los endpoints reales implementados hasta MVP-012.
+Estado: se documentan los endpoints reales de maquinas, clientes, rentas, disponibilidad,
+pagos, extensiones y reportes basicos (MVP-016).
 
 ## Endpoints actuales
 
@@ -303,7 +304,6 @@ Acceso sujeto a `app.security.public-equipment-api`, como las APIs existentes de
 ## Rutas base previstas
 
 - `/api/v1/calendar`
-- `/api/v1/reports`
 
 ## Pagos y saldos (MVP-011)
 
@@ -400,3 +400,141 @@ Respuesta `201` con `Location` y todos los campos del historial. Consultas:
 Todos estos endpoints heredan `app.security.public-rentals-api`. En local/test el actor anonimo es `system`;
 si hay autenticacion del servidor se usa su nombre. No se acepta el actor del navegador. En AWS quedan
 bloqueados hasta configurar Cognito/JWT y roles.
+
+## Reportes basicos (MVP-016)
+
+Todas las rutas de reportes son consultas `GET` bajo `/api/v1/reports`.
+Calculan filas, conteos y totales en PostgreSQL dentro de una misma transaccion
+de lectura con aislamiento `REPEATABLE_READ`. No cambian estados, generan auditoria,
+persisten saldos ni crean tablas de reportes.
+
+### Parametros y respuesta comunes
+
+- `page`: indice desde 0; valor por defecto 0. `size`: entre 1 y 100; valor por defecto 20.
+- Fechas de filtro `from` y `to`: ISO `YYYY-MM-DD`, obligatorias para pagos e ingresos,
+  inclusivas y con `from <= to`. Se filtra por la fecha del pago, no por su creacion.
+- `clientId`: UUID obligatorio en rentas por cliente y opcional en los reportes financieros.
+  Un cliente existente sin resultados devuelve una lista vacia; uno inexistente devuelve `404`.
+- Filtros, UUID, fechas o paginacion invalidos devuelven `400`. Ningun resultado devuelve `200`,
+  `records: []` y totales cero. Una pagina posterior a la ultima conserva el conteo y resumen
+  completos de los resultados filtrados.
+- Cada respuesta contiene `records`, `total`, `page`, `size` y `summary`.
+  `total` es la cantidad de filas del reporte antes de paginar, y `summary` siempre abarca
+  todos los resultados filtrados. En ingresos, una fila representa un dia con cobros.
+- Los importes son decimales JSON calculados con `BigDecimal`; la moneda es `HNL`.
+- La fecha actual usa el `Clock` del servidor y `app.time-zone`, cuyo valor por defecto
+  es `America/Tegucigalpa`. Una consulta no depende de la fecha del navegador.
+
+Ejemplo de respuesta para maquinas disponibles:
+
+```json
+{
+  "records": [{
+    "equipmentId": "00000000-0000-0000-0000-000000000001",
+    "equipmentCode": "EQ-0001",
+    "equipmentName": "Taladro",
+    "equipmentStatus": "AVAILABLE",
+    "rentalItemId": null,
+    "rentalId": null,
+    "clientId": null,
+    "clientName": null,
+    "status": null,
+    "startDate": null,
+    "expectedReturnDate": null
+  }],
+  "total": 1,
+  "page": 0,
+  "size": 20,
+  "summary": {"asOf": "2026-10-06", "machineCount": 1}
+}
+```
+
+### `GET /api/v1/reports/equipment`
+
+`category` es obligatorio: `AVAILABLE`, `RENTED`, `OVERDUE` o `EXPIRING`.
+`days` tiene valor por defecto 3 y debe estar entre 0 y 365; modifica la ventana
+de vencimientos cuando la categoria es `EXPIRING`.
+
+| Categoria | Regla |
+| --- | --- |
+| `AVAILABLE` | Maquinas `AVAILABLE` o `RESERVED` sin ocupacion ni mantenimiento vigente hoy. Una reserva futura no bloquea hoy. Estados globales `RENTED`, `MAINTENANCE` e `INACTIVE` se excluyen. |
+| `RENTED` | Items `ACTIVE` u `OVERDUE`, iniciados a mas tardar hoy y sin devolucion real; incluye atrasadas y excluye reservas. |
+| `OVERDUE` | Los mismos items rentados cuyo estado sea `OVERDUE` o cuya fecha esperada sea anterior a hoy. Vencer hoy no constituye atraso por fecha. |
+| `EXPIRING` | Items `ACTIVE` sin devolucion real, ya iniciados, cuya fecha esperada este entre hoy y hoy mas `days`, incluidos ambos limites. |
+
+La disponibilidad conserva ocupacion inclusiva de reservas y activos dentro de sus fechas;
+un item `OVERDUE`, o `ACTIVE` vencido sin devolver, mantiene ocupacion abierta.
+Los items con devolucion real y el mantenimiento cancelado no bloquean.
+Se utiliza `expectedReturnDate` vigente despues de extensiones.
+
+Los registros contienen `equipmentId`, `equipmentCode`, `equipmentName`, `equipmentStatus`,
+`rentalItemId`, `rentalId`, `clientId`, `clientName`, `status`, `startDate` y `expectedReturnDate`.
+Los campos de renta son nulos en `AVAILABLE`. Los demas reportes muestran una fila por item,
+mientras `summary.machineCount` cuenta maquinas distintas en todos los resultados.
+`summary.asOf` identifica la fecha local utilizada para el calculo.
+
+Orden: disponibles por codigo y UUID de maquina; rentadas por codigo y UUID de item;
+atrasadas y proximas a vencer por fecha esperada y UUID de item, todos ascendentes.
+
+### Rentas por cliente y saldos pendientes
+
+| Ruta GET | Filtros y seleccion |
+| --- | --- |
+| `/api/v1/reports/rentals-by-client` | `clientId` obligatorio; incluye todos los estados, incluidos `DRAFT` y `CANCELLED`. |
+| `/api/v1/reports/pending-balances` | `clientId` opcional; solo rentas `RESERVED`, `ACTIVE`, `OVERDUE` o `RETURNED` con saldo positivo. |
+
+Ambos comparten registros con `rentalId`, `clientId`, `clientName`, `status`, `currency`,
+`machineCount`, `createdAt`, `grandTotal`, `totalPaid` y `pendingBalance`.
+`createdAt` es un instante UTC. El resumen contiene `grandTotal`, `totalPaid`,
+`pendingBalance` y `currency`, sumados sobre todas las filas filtradas.
+
+```text
+grandTotal = suma de agreedPrice de items + suma de additionalPrice de extensiones
+totalPaid = suma de pagos RECORDED con paymentMethod distinto de CREDIT
+pendingBalance = grandTotal - totalPaid
+```
+
+Items, extensiones y pagos se agregan por separado para evitar multiplicar importes
+cuando una renta tiene varias maquinas, extensiones o pagos. Saldos refleja la deuda actual
+y no acepta un rango de fechas de pagos. Los borradores y canceladas no aparecen como deuda.
+
+Orden: rentas por creacion descendente y UUID de renta descendente; saldos por importe
+pendiente descendente y UUID de renta ascendente.
+
+### `GET /api/v1/reports/received-payments`
+
+`from` y `to` obligatorios; `clientId` opcional. Incluye pagos `RECORDED` con metodo
+distinto de `CREDIT`, incluso anticipos de borradores y cobros registrados antes de cancelar
+una renta. Excluye pagos `VOIDED`.
+
+Los registros contienen `paymentId`, `rentalId`, `clientId`, `clientName`, `paymentDate`,
+`paymentMethod`, `reference` (puede ser nula), `amount` y `currency`.
+El resumen contiene `receivedTotal` y `currency`.
+Orden por fecha de pago descendente y UUID de pago descendente.
+
+### `GET /api/v1/reports/income`
+
+Usa los mismos filtros y pagos validos que `received-payments`. Representa dinero cobrado,
+independientemente del estado de la renta y del total acordado.
+Agrupa por dia, omite dias sin cobros y ordena por fecha ascendente.
+
+Los registros contienen `date`, `paymentCount` y `amount`.
+El resumen contiene `receivedTotal`, `paymentCount` y `currency`.
+La suma de ingresos coincide con pagos recibidos para los mismos filtros,
+independientemente de las paginas elegidas.
+
+### Acceso y limitacion actual
+
+`app.security.public-reports-api` es `false` por defecto y en AWS, y `true` en perfiles
+`local` y `test`. Cuando esta habilitada solo permite `GET`; otras operaciones se rechazan
+con `403`. Deshabilitada, todos los reportes devuelven `403`.
+Cognito/JWT y permisos por rol corresponden a MVP-017.
+
+La pantalla `/reports` ofrece pestanas de Maquinas, Rentas por cliente y Finanzas,
+filtros, conteos/totales HNL, paginacion y actualizacion manual. Pagos e ingresos abren
+con el rango del primer dia del mes hasta hoy; rentas por cliente requiere seleccionar uno.
+No incluye graficas, exportaciones, historial por maquina, entregas ni devoluciones.
+
+Los reportes de rentadas, atrasadas y proximos vencimientos pueden estar vacios mientras
+no exista el flujo de entrega. Reconocen los estados actuales sin convertir reservas en
+entregas ni modificar estados durante consultas; las pruebas preparan esos estados como fixtures.

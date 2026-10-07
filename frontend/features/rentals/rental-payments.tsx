@@ -22,6 +22,7 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { reportKeys } from "@/features/reports/queries";
 import { rentalsApi, RentalApiError } from "./api";
 import {
   type Rental,
@@ -74,7 +75,10 @@ export function RentalPayments({ rental }: { rental: Rental }) {
     },
   });
   async function refresh() {
-    await queryClient.invalidateQueries({ queryKey: ["rentals"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["rentals"] }),
+      queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+    ]);
   }
   const payment = useMutation({
     mutationFn: (values: PaymentRequest) => rentalsApi.pay(rental.id, values),
