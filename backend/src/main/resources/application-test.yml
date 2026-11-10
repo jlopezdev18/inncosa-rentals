@@ -7,6 +7,13 @@ app:
     public-audit-api: true
     public-reports-api: true
     public-calendar-api: true
+    public-photos-api: true
+  photos:
+    endpoint: http://localhost:9000
+    region: us-east-1
+    access-key: minioadmin
+    secret-key: minioadmin
+    path-style: true
 
 spring:
   flyway:

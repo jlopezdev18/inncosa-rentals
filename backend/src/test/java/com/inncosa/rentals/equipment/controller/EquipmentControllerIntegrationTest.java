@@ -173,7 +173,7 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                 .andExpect(jsonPath("$.name").value(request.get("name")))
                 .andExpect(jsonPath("$.brand").value(request.get("brand")))
                 .andExpect(jsonPath("$.model").value(request.get("model")))
-                .andExpect(jsonPath("$.mainPhotoKey").value(request.get("mainPhotoKey")));
+                .andExpect(jsonPath("$.mainPhotoKey").doesNotExist());
     }
 
     @Test
@@ -191,7 +191,7 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                 .andExpect(jsonPath("$.name").value(request.get("name")))
                 .andExpect(jsonPath("$.brand").value(request.get("brand")))
                 .andExpect(jsonPath("$.model").value(request.get("model")))
-                .andExpect(jsonPath("$.mainPhotoKey").value(request.get("mainPhotoKey")));
+                .andExpect(jsonPath("$.mainPhotoKey").doesNotExist());
     }
 
     @Test
@@ -223,8 +223,7 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                                   "description": "Taladro actualizado",
                                   "brand": "Makita",
                                   "model": "HP",
-                                  "year": 2024,
-                                  "mainPhotoKey": "equipment/taladro.webp"
+                                  "year": 2024
                                 }
                                 """))
                 .andExpect(status().isOk())
@@ -235,7 +234,7 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                 .andExpect(jsonPath("$.brand").value("Makita"))
                 .andExpect(jsonPath("$.model").value("HP"))
                 .andExpect(jsonPath("$.year").value(2024))
-                .andExpect(jsonPath("$.mainPhotoKey").value("equipment/taladro.webp"));
+                .andExpect(jsonPath("$.mainPhotoKey").doesNotExist());
     }
 
     @Test
@@ -279,8 +278,7 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                 "name", "N".repeat(120),
                 "description", "Taladro percutor",
                 "brand", "B".repeat(120),
-                "model", "M".repeat(120),
-                "mainPhotoKey", "P".repeat(500));
+                "model", "M".repeat(120));
     }
 
     private String createEquipment(String name, String description) throws Exception {

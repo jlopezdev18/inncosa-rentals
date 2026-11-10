@@ -3,7 +3,7 @@
 Documento de diseno de la API.
 
 Estado: se documentan los endpoints reales de maquinas, clientes, rentas, disponibilidad,
-pagos, extensiones y reportes basicos (MVP-016).
+pagos, extensiones, reportes basicos (MVP-016) y fotografias privadas (MVP-015).
 
 ## Endpoints actuales
 
@@ -30,8 +30,9 @@ Validaciones de creacion y edicion:
 
 - `name` y `description` son obligatorios y no pueden estar vacios.
 - `name`, `brand` y `model` aceptan hasta 120 caracteres.
-- `mainPhotoKey` acepta hasta 500 caracteres.
-- `brand`, `model`, `year` y `mainPhotoKey` son opcionales.
+- `mainPhotoKey` se conserva en las respuestas y admite hasta 500 caracteres. En creacion debe omitirse o estar vacio; en edicion se puede omitir o reenviar el valor vigente. Una clave diferente devuelve `400`.
+- La foto principal solo cambia al confirmar una carga mediante la API de fotografias. Omitir `mainPhotoKey` al editar conserva la fotografia vigente.
+- `brand`, `model` y `year` son opcionales.
 - `year` debe estar entre 1900 y el anio actual mas uno.
 - Los datos invalidos devuelven `400 Bad Request` con un mensaje de validacion. No se crea ni modifica la maquina.
 
@@ -44,7 +45,7 @@ Request:
   "brand": "Bosch",
   "model": "GSB",
   "year": 2025,
-  "mainPhotoKey": "equipment/taladro.webp"
+  "mainPhotoKey": null
 }
 ```
 
@@ -60,7 +61,7 @@ Respuesta `201 Created`:
   "model": "GSB",
   "year": 2025,
   "status": "AVAILABLE",
-  "mainPhotoKey": "equipment/taladro.webp",
+  "mainPhotoKey": null,
   "createdAt": "2026-09-15T22:00:00Z",
   "createdBy": "system",
   "updatedAt": "2026-09-15T22:00:00Z",
@@ -581,3 +582,64 @@ el patrón de seguridad anterior a la integración de Cognito.
 
 Las pantallas son `/calendar` y `/equipment/{id}/calendar`. La segunda admite
 `?date=YYYY-MM-DD` para posicionar el calendario al revisar un conflicto.
+
+## Fotografias privadas (MVP-015)
+
+Todas las rutas usan `/api/v1`. Las respuestas incluyen `Cache-Control: no-store`.
+
+| Metodo | Ruta | Resultado |
+| --- | --- | --- |
+| POST | `/equipment/{id}/photos/uploads` | `201`: prepara la foto principal |
+| GET | `/equipment/{id}/photos` | `200`: array con cero o una principal vigente |
+| POST | `/rentals/{rentalId}/items/{itemId}/photos/uploads` | `201`: prepara evidencia |
+| GET | `/rentals/{rentalId}/items/{itemId}/photos` | `200`: evidencias ordenadas por confirmacion e ID |
+| POST | `/photos/{photoId}/confirm` | `200`: metadatos confirmados; sin cuerpo de solicitud |
+| GET | `/photos/{photoId}/read-url` | `200`: `{url, expiresAt}` para lectura temporal |
+
+Solicitud de preparacion:
+
+```json
+{
+  "requestId": "d2e54e22-f4b2-4507-a5fc-bd1942d8cd40",
+  "contentType": "image/webp",
+  "fileSize": 450000
+}
+```
+
+La evidencia agrega `photoType: "DELIVERY"` o `"RETURN"`. La principal permite omitirlo
+(o usar `EQUIPMENT`). Se comprueba que el item pertenezca a la renta indicada.
+Solo se preparan evidencias en rentas confirmadas, distintas de `DRAFT` y `CANCELLED`;
+las evidencias ya guardadas siguen disponibles para consulta aunque se cancele la renta.
+
+Preparar devuelve `{photoId, url, method: "PUT", headers, expiresAt, confirmed}`.
+El navegador envia el Blob directamente a `url`, con los encabezados devueltos y sin credenciales.
+Nunca debe enviar los bytes mediante la API Spring o el proxy Next.js.
+Si `confirmed` es true, `url` es null: se omite el PUT y se repite solo la confirmacion.
+
+- La URL de PUT dura cinco minutos; la sesion pendiente dura 15 minutos.
+- Repetir el mismo `requestId`, contexto, formato y tamano reutiliza la sesion. Reutilizarlo
+  para otro contexto o contenido declarado devuelve `409`.
+- Confirmar valida el tamano real (1 a 2097152 bytes), MIME declarado y real, decodificacion
+  y dimensiones de hasta 1600 px por lado. Admite JPEG, PNG y WebP.
+- Se copia el objeto temporal con condicion ETag a una clave definitiva que no acepta PUT
+  del cliente. Reutilizar la URL temporal no cambia una fotografia confirmada.
+- Las cargas pendientes no aparecen en las consultas ni reciben URL de lectura.
+- Confirmar nuevamente devuelve los mismos metadatos sin duplicar auditoria ni restaurar
+  una principal reemplazada. La ultima confirmacion de reemplazo exitosa queda vigente.
+- El reemplazo conserva metadatos de la anterior y elimina sus bytes despues del commit.
+  Los fallos de eliminacion quedan pendientes para el comando de mantenimiento.
+- Las evidencias admiten multiples fotos por tipo e item. No existe endpoint para eliminarlas.
+
+Los metadatos son `{id, photoType, equipmentId, rentalId, rentalItemId, contentType,
+fileSize, createdAt, createdBy}`. `createdAt` corresponde a la confirmacion; los IDs
+relacionales de renta son null para una principal. Las URLs de GET duran cinco minutos,
+no se guardan en la base ni en almacenamiento persistente del navegador, y deben renovarse
+cuando vencen. Una clave sin firma no otorga acceso al archivo.
+
+Errores: `400` para archivo/solicitud invalida, `404` para contexto o fotografia no visible,
+`409` para sesion vencida, conflicto o archivo aun no subido, `503` para almacenamiento
+no disponible y `403` si la API de fotografias esta deshabilitada.
+
+`app.security.public-photos-api` se habilita solo en local/test. Fuera de esos perfiles
+permanece deshabilitada hasta integrar Cognito en MVP-017. Las reglas fotográficas se
+aplican antes que las reglas amplias de maquinas y rentas. El actor local es `system`.

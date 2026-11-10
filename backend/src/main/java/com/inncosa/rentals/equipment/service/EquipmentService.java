@@ -13,6 +13,7 @@ import com.inncosa.rentals.equipment.dto.EquipmentStatusUpdateRequest;
 import com.inncosa.rentals.equipment.dto.EquipmentUpdateRequest;
 import com.inncosa.rentals.equipment.repository.EquipmentRepository;
 import com.inncosa.rentals.shared.error.ResourceNotFoundException;
+import com.inncosa.rentals.shared.error.BadRequestException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -49,6 +50,7 @@ public class EquipmentService {
     @Transactional
     public EquipmentResponse create(EquipmentCreateRequest request) {
         yearValidator.validate(request.year());
+        requireUnchangedPhoto(request.mainPhotoKey(), null);
 
         String code = codeGenerator.format(equipmentRepository.getNextCodeSequenceValue());
         Instant now = clock.instant();
@@ -87,13 +89,13 @@ public class EquipmentService {
 
         // Hibernate writes the entity's status too; serialize detail edits with status changes.
         Equipment equipment = locks.lockAll(List.of(id)).get(id);
+        requireUnchangedPhoto(request.mainPhotoKey(), equipment.getMainPhotoKey());
         var previous = BusinessAuditSnapshots.equipment(equipment);
         if (java.util.Objects.equals(equipment.getName(), normalizeRequired(request.name()))
                 && java.util.Objects.equals(equipment.getDescription(), normalizeRequired(request.description()))
                 && java.util.Objects.equals(equipment.getBrand(), normalizeOptional(request.brand()))
                 && java.util.Objects.equals(equipment.getModel(), normalizeOptional(request.model()))
-                && java.util.Objects.equals(equipment.getYear(), request.year())
-                && java.util.Objects.equals(equipment.getMainPhotoKey(), normalizeOptional(request.mainPhotoKey()))) {
+                && java.util.Objects.equals(equipment.getYear(), request.year())) {
             return equipmentMapper.toResponse(equipment);
         }
         equipment.updateDetails(
@@ -102,7 +104,7 @@ public class EquipmentService {
                 normalizeOptional(request.brand()),
                 normalizeOptional(request.model()),
                 request.year(),
-                normalizeOptional(request.mainPhotoKey()),
+                equipment.getMainPhotoKey(),
                 clock.instant(),
                 CurrentActor.name());
 
@@ -141,6 +143,13 @@ public class EquipmentService {
 
     private String normalizeRequired(String value) {
         return value.trim();
+    }
+
+    private void requireUnchangedPhoto(String requested, String current) {
+        String key = normalizeOptional(requested);
+        if (key != null && !key.equals(current)) {
+            throw new BadRequestException("La foto principal solo puede cambiarse mediante una carga confirmada");
+        }
     }
 
     private String normalizeOptional(String value) {

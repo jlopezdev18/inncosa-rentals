@@ -18,7 +18,7 @@ export type Equipment = {
 
 export type EquipmentRequest = Pick<
   Equipment,
-  'name' | 'description' | 'brand' | 'model' | 'year' | 'mainPhotoKey'
+  'name' | 'description' | 'brand' | 'model' | 'year'
 >;
 
 export const equipmentStatuses: Record<EquipmentStatus, { label: string; color: string }> = {

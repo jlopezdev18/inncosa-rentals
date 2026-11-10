@@ -94,3 +94,58 @@ docker compose down -v
 ```
 
 Usar `down -v` solo cuando quieras reiniciar la base y los archivos locales desde cero.
+
+## Fotografias locales (MVP-015)
+
+Docker Compose configura el bucket privado y una regla ILM que expira solamente el prefijo
+`photo-uploads/` despues de un dia. Los objetos definitivos viven en `photos/`.
+La regla cubre incluso una reutilizacion tardia de una URL PUT ya confirmada.
+
+Variables de backend en el perfil local:
+
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| `MINIO_ENDPOINT` | `http://localhost:9000` | Endpoint accesible desde Spring |
+| `MINIO_PUBLIC_ENDPOINT` | El mismo endpoint | Direccion accesible desde el navegador para URLs firmadas |
+| `MINIO_BUCKET` | `inncosa-rentals-local` | Bucket privado |
+| `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` | Valores locales de `.env.example` | Solo backend/Compose |
+| `MINIO_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Origenes permitidos por MinIO |
+
+Si cambia el puerto del frontend, incluir su origen exacto en `MINIO_CORS_ORIGINS` y volver
+a ejecutar `docker compose up -d`. No reemplazar el host de una URL despues de firmarla:
+la firma incluye el host. No colocar credenciales en variables `NEXT_PUBLIC_*`.
+Docker Compose lee `.env`; Spring necesita esas mismas variables exportadas al proceso
+si se cambian los valores por defecto. En AWS se usa `S3_PHOTOS_BUCKET`, `AWS_REGION` y la
+cadena de credenciales del rol; no se configura endpoint ni credenciales estaticas.
+
+La interfaz acepta originales de hasta 10 MiB, reduce sin ampliar a 1600 px y prefiere
+WebP, con alternativa JPEG. Busca hasta 500 KiB y rechaza resultados mayores de 2 MiB.
+El servidor valida el archivo recibido y no confia solamente en el MIME del navegador.
+
+### Mantenimiento de cargas y reemplazos
+
+La limpieza inmediata ocurre despues de confirmar la transaccion. Si falla, los metadatos
+conservan la marca pendiente. Para reintentar eliminaciones y expirar sesiones abandonadas
+de mas de 24 horas, desde `backend`:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.arguments=--spring.main.web-application-type=none --app.photos.cleanup-only=true"
+```
+
+El comando termina al completar la tarea y puede repetirse. No elimina archivos definitivos
+`READY`, incluidas las evidencias, ni borra metadatos historicos. No es una tarea programada:
+debe ejecutarse periodicamente en local; la programacion en AWS queda para despliegue.
+Una sesion vence a los 15 minutos, aunque su limpieza fisica puede ser posterior.
+
+Las claves antiguas en `mainPhotoKey` sin registro en `photos` no se convierten automaticamente
+en fotografias autorizadas ni se eliminan: deben reemplazarse mediante una carga confirmada.
+
+Pruebas del modulo:
+
+```powershell
+cd backend
+.\mvnw.cmd "-Ddebug=false" "-Dtest=PhotoImageValidatorTest,PhotosIntegrationTest,PhotosApiSecurityIntegrationTest" test
+```
+
+Desde `frontend`: `npm run test:photos`, `npm run test:pwa`, `npm run typecheck`,
+`npm run lint` y `npm run build`. Las pruebas de integracion requieren Docker activo.

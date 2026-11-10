@@ -132,6 +132,11 @@ public class Equipment {
         changeStatus(EquipmentStatus.INACTIVE, updatedAt, updatedBy);
     }
 
+    public void changeMainPhoto(String key, Instant now, String actor) {
+        mainPhotoKey = key;
+        touch(now, actor);
+    }
+
     private void touch(Instant updatedAt, String updatedBy) {
         this.updatedAt = updatedAt;
         this.updatedBy = updatedBy;

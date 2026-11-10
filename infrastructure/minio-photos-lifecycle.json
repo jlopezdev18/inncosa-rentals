@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "expire-photo-upload-staging",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "photo-uploads/" },
+      "Expiration": { "Days": 1 }
+    }
+  ]
+}
