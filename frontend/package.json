@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:pwa": "node --test tests/service-worker.test.mjs"
+    "test:pwa": "node --test tests/service-worker.test.mjs",
+    "test:photos": "node --test tests/photos.test.mjs"
   },
   "dependencies": {
     "@fullcalendar/react": "7.1.1",

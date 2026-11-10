@@ -4,7 +4,7 @@ Aplicacion PWA para controlar rentas de maquinas y equipos de Ferreteria Inncosa
 
 ## Estado del proyecto
 
-Fase actual: **MVP-018 - PWA basica e identidad de Inncosa - implementadas localmente**.
+Fase actual: **MVP-015 - Fotografias privadas con MinIO/S3 - implementadas localmente**.
 
 El monorepo incluye frontend Next.js, backend Spring Boot y gestion de maquinas, clientes y rentas.
 Las rentas permiten guardar borradores con multiples maquinas y confirmarlos como reservas.
@@ -17,6 +17,10 @@ extensiones y mantenimiento, con filtros y atrasos calculados usando la fecha de
 La aplicacion incorpora el logo original de Inncosa, menu lateral rojo y botones gris oscuro.
 La PWA tiene manifiesto, iconos y cache de recursos publicos con pagina sin conexion.
 Las operaciones y datos de negocio requieren internet; la sincronizacion offline corresponde a MVP-024.
+Las maquinas admiten una foto principal reemplazable, y cada maquina de una renta confirmada
+admite multiples evidencias de entrega y devolucion. El navegador optimiza las imagenes y sube
+directamente al bucket privado; Spring valida y confirma antes de publicar sus metadatos.
+Las fotos requieren conexion y no se guardan en el cache offline.
 
 ## Alcance aprobado del MVP
 
@@ -133,6 +137,7 @@ Si tu entorno tiene una variable `DEBUG`, Spring Boot puede imprimir logs muy ve
 - [Verificacion de MVP-010](docs/mvp-010-verification.md)
 - [Verificacion de MVP-011 y MVP-012](docs/mvp-011-012-verification.md)
 - [Verificacion de MVP-014](docs/mvp-014-verification.md)
+- [Verificacion de MVP-015](docs/mvp-015-verification.md)
 - [Verificacion de MVP-018](docs/mvp-018-verification.md)
 - [Decisiones](docs/decisions/)
 
@@ -158,7 +163,7 @@ Proyecto: https://linear.app/josedev318/project/sistema-de-rentas-inncosa-mvp-96
 14. Pagos y saldos - implementados localmente con MVP-011.
 15. Notas y auditoria - pendiente.
 16. Calendarios - implementados localmente con MVP-014.
-17. Fotografias - pendiente.
+17. Fotografias - implementadas y verificadas localmente con MVP-015.
 18. Reportes - pendiente.
 19. Pruebas completas - pendiente.
 20. Infraestructura con AWS SAM - pendiente.

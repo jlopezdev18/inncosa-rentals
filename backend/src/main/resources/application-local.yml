@@ -7,6 +7,15 @@ app:
     public-audit-api: true
     public-reports-api: true
     public-calendar-api: true
+    public-photos-api: true
+  photos:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT:http://localhost:9000}}
+    bucket: ${MINIO_BUCKET:inncosa-rentals-local}
+    region: us-east-1
+    access-key: ${MINIO_ACCESS_KEY:change-me-local-only}
+    secret-key: ${MINIO_SECRET_KEY:change-me-local-only}
+    path-style: true
 
 spring:
   datasource:

@@ -32,3 +32,8 @@ app:
     public-audit-api: false
     public-reports-api: false
     public-calendar-api: false
+    public-photos-api: false
+  photos:
+    bucket: ${S3_PHOTOS_BUCKET:inncosa-rentals-local}
+    region: ${AWS_REGION:us-east-1}
+    path-style: false

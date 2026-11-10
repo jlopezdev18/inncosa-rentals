@@ -26,6 +26,16 @@ public class RestExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
+    @ExceptionHandler(com.inncosa.rentals.photos.storage.PhotoStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handlePhotoStorage(Exception exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleIntegrityConflict(Exception exception, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "La operación entra en conflicto con un registro existente", request);
+    }
+
     @ExceptionHandler({
             BadRequestException.class,
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,

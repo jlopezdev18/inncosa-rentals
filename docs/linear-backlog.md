@@ -399,6 +399,9 @@ Verificación:
 
 ### MVP-015 - Implementar fotografías con MinIO/S3
 
+Estado local: implementado y verificado. Evidencia y limites en [mvp-015-verification.md](mvp-015-verification.md).
+El estado del ticket de Linear no se modifica automaticamente desde esta documentacion.
+
 Prioridad: Alta  
 Etiquetas: `frontend`, `backend`, `aws`, `security`  
 Milestone: M4  

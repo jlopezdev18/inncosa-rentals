@@ -203,28 +203,22 @@ Campos conceptuales:
 
 ### Photo
 
-Metadatos de una fotografía almacenada en S3 o MinIO.
+MVP-015 implementa la tabla `photos` mediante V8. Los archivos viven en MinIO/S3 privado;
+la base conserva metadatos y nunca almacena URLs prefirmadas.
 
-Campos conceptuales:
-
-- `id`
-- `rental_id`
-- `rental_item_id`
-- `equipment_id`
-- `photo_type`
-- `object_key`
-- `content_type`
-- `file_size`
-- `created_at`
-- `created_by`
-
-Tipos:
-
-- `EQUIPMENT`
-- `DELIVERY`
-- `RETURN`
-- `DAMAGE`
-- `REPAIR`
+- Identidad: `id` y `request_id` unico para reintentos idempotentes.
+- Contexto: `equipment_id` obligatorio, y `rental_id`/`rental_item_id` para evidencia.
+  La FK compuesta verifica que el item pertenezca a esa renta y maquina.
+- Archivo: `staging_key`, `object_key`, `content_type` y `file_size` (1 a 2097152 bytes).
+- Ciclo: `status`, `created_at`, `created_by`, `expires_at`, `confirmed_at` y `cleanup_pending`.
+- Tipos implementados: `EQUIPMENT`, `DELIVERY`, `RETURN`. `DAMAGE` y `REPAIR` quedan para trabajo futuro.
+- Estados: `PENDING` al preparar; `READY` tras validar y confirmar; `SUPERSEDED` al reemplazar
+  una principal; `EXPIRED` al limpiar una carga abandonada. La sesion admite confirmacion durante 15 minutos.
+- Un indice unico parcial limita a una principal `READY` por maquina. Las evidencias admiten
+  multiples filas por tipo e item, y no tienen eliminacion en la API.
+- Los metadatos reemplazados se conservan; su archivo definitivo se elimina tras el commit.
+  Si falla la eliminacion, `cleanup_pending` permite reintentar el mantenimiento.
+- Se registra `CREATE/PHOTO` al confirmar y `UPDATE/EQUIPMENT` al cambiar la principal.
 
 ### AuditLog
 

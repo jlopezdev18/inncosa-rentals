@@ -21,6 +21,7 @@ import Link from "next/link";
 import { reportKeys } from "@/features/reports/queries";
 import { calendarKeys } from "@/features/calendar/queries";
 import { ConflictCalendarLinks } from "@/features/calendar/conflict-calendar-links";
+import { RentalItemPhotos } from "@/features/photos/rental-item-photos";
 import { rentalsApi, RentalApiError } from "./api";
 import { rentalKeys, useRental } from "./queries";
 import { RentalForm } from "./rental-form";
@@ -234,6 +235,7 @@ export function RentalDetail({
               rentalStatus={rental.status}
               item={item}
             />
+            <RentalItemPhotos context={{ rentalId: id, rentalItemId: item.id }} status={rental.status} />
           </Stack>
         </Card>
       ))}

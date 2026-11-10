@@ -2,36 +2,20 @@ package com.inncosa.rentals.shared.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
+@EnableConfigurationProperties(ApiAccessProperties.class)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SecurityConfig {
+    private final ApiAccessProperties access;
 
-    private final boolean publicEquipmentApi;
-    private final boolean publicClientsApi;
-    private final boolean publicRentalsApi;
-    private final boolean publicAuditApi;
-    private final boolean publicReportsApi;
-    private final boolean publicCalendarApi;
-
-    public SecurityConfig(
-            @Value("${app.security.public-equipment-api:false}") boolean publicEquipmentApi,
-            @Value("${app.security.public-clients-api:false}") boolean publicClientsApi,
-            @Value("${app.security.public-rentals-api:false}") boolean publicRentalsApi,
-            @Value("${app.security.public-audit-api:false}") boolean publicAuditApi,
-            @Value("${app.security.public-reports-api:false}") boolean publicReportsApi,
-            @Value("${app.security.public-calendar-api:false}") boolean publicCalendarApi) {
-        this.publicEquipmentApi = publicEquipmentApi;
-        this.publicClientsApi = publicClientsApi;
-        this.publicRentalsApi = publicRentalsApi;
-        this.publicAuditApi = publicAuditApi;
-        this.publicReportsApi = publicReportsApi;
-        this.publicCalendarApi = publicCalendarApi;
-    }
+    public SecurityConfig(ApiAccessProperties access) { this.access = access; }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -47,25 +31,32 @@ public class SecurityConfig {
                             "/swagger-ui/**")
                             .permitAll();
 
-                    if (publicEquipmentApi) {
+                    // Nested photo routes must not inherit the broader inventory/rental development permissions.
+                    var photos = authorize.requestMatchers("/api/v1/photos/**",
+                            "/api/v1/equipment/*/photos", "/api/v1/equipment/*/photos/**",
+                            "/api/v1/rentals/*/items/*/photos", "/api/v1/rentals/*/items/*/photos/**");
+                    if (access.publicPhotosApi()) photos.permitAll();
+                    else photos.denyAll();
+
+                    if (access.publicEquipmentApi()) {
                         authorize.requestMatchers("/api/v1/equipment/**").permitAll();
                     }
 
-                    if (publicClientsApi) {
+                    if (access.publicClientsApi()) {
                         authorize.requestMatchers("/api/v1/clients/**").permitAll();
                     }
 
-                    if (publicRentalsApi) {
+                    if (access.publicRentalsApi()) {
                         authorize.requestMatchers("/api/v1/rentals/**").permitAll();
                     }
 
-                    if (publicAuditApi) {
+                    if (access.publicAuditApi()) {
                         authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/audit-logs").permitAll();
                     }
-                    if (publicReportsApi) {
+                    if (access.publicReportsApi()) {
                         authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/reports/**").permitAll();
                     }
-                    if (publicCalendarApi) {
+                    if (access.publicCalendarApi()) {
                         authorize.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/calendar").permitAll();
                     }
                     authorize.anyRequest().denyAll();
