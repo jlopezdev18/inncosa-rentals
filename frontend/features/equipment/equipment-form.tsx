@@ -17,6 +17,7 @@ import { usePhotoSelection } from '@/features/photos/use-photo-selection';
 
 import { equipmentApi } from './api';
 import { EquipmentStatusBadge } from './equipment-status-badge';
+import { EquipmentStatusControl } from './equipment-status-control';
 import { equipmentKeys } from './queries';
 import type { Equipment, EquipmentRequest } from './types';
 
@@ -118,7 +119,7 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
         <form onSubmit={form.onSubmit(submit)} noValidate>
           <Stack gap="lg">
             {currentEquipment ? (
-              <Group justify="space-between"><Text fw={600} c="dark">{currentEquipment.code}</Text><EquipmentStatusBadge status={currentEquipment.status} /></Group>
+              <Group justify="space-between"><Text fw={600} c="dark">{currentEquipment.code}</Text><EquipmentStatusBadge status={currentEquipment.displayStatus} /></Group>
             ) : (
               <Text size="sm" c="dimmed">El código se asigna automáticamente al guardar.</Text>
             )}
@@ -159,6 +160,7 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
           </Stack>
         </form>
       </Card>
+      {currentEquipment ? <EquipmentStatusControl equipment={currentEquipment} onChange={setCurrentEquipment} /> : null}
     </Stack>
   );
 }

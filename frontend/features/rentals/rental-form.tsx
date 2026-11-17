@@ -12,7 +12,7 @@ import { useClientList } from '@/features/clients/queries';
 import { useEquipmentList } from '@/features/equipment/queries';
 import { rentalsApi } from './api';
 import { rentalKeys } from './queries';
-import { pricingTypes, type PricingType, type Rental, type RentalRequest } from './types';
+import { expectedReturnFor, pricingTypes, type PricingType, type Rental, type RentalRequest } from './types';
 
 type DraftItem = {
   key: string; equipmentId: string; pricingType: PricingType; unitPrice: number | string;
@@ -22,6 +22,14 @@ type Values = { clientId: string; items: DraftItem[] };
 function blankItem(key: string): DraftItem {
   return { key, equipmentId: '', pricingType: 'DAILY', unitPrice: '', quantity: 1, startDate: '', expectedReturnDate: '' };
 }
+/** Keeps the return date tied to start + quantity; FIXED rentals keep the date the user picked. */
+function withComputedReturn(item: DraftItem): DraftItem {
+  if (item.pricingType === 'FIXED') return item;
+  return { ...item, expectedReturnDate: expectedReturnFor(item.pricingType, item.startDate, item.quantity) ?? '' };
+}
+const unitLabels: Record<Exclude<PricingType, 'FIXED'>, [string, string]> = {
+  DAILY: ['día', 'días'], WEEKLY: ['semana', 'semanas'], MONTHLY: ['mes', 'meses'],
+};
 
 export function RentalForm({ rental }: { rental?: Rental }) {
   const clients = useClientList('');
@@ -31,7 +39,7 @@ export function RentalForm({ rental }: { rental?: Rental }) {
   const form = useForm<Values>({
     initialValues: {
       clientId: rental?.clientId ?? '',
-      items: rental?.items.map(item => ({ ...item, key: item.id })) ?? [blankItem('initial')],
+      items: rental?.items.map(item => withComputedReturn({ ...item, key: item.id })) ?? [blankItem('initial')],
     },
     validate: {
       clientId: value => value ? null : 'Selecciona un cliente.',
@@ -69,6 +77,12 @@ export function RentalForm({ rental }: { rental?: Rental }) {
   const lookupError = clients.error ?? equipment.error;
   const loading = clients.isPending || equipment.isPending;
   const selected = new Set(form.values.items.map(item => item.equipmentId));
+
+  function updateItem(index: number, patch: Partial<DraftItem>) {
+    const next = withComputedReturn({ ...form.getValues().items[index], ...patch });
+    form.setFieldValue(`items.${index}`, next);
+    if (next.expectedReturnDate) form.clearFieldError(`items.${index}.expectedReturnDate`);
+  }
 
   function submit(values: Values) {
     if (mutation.isPending || values.items.length === 0) return;
@@ -110,22 +124,29 @@ export function RentalForm({ rental }: { rental?: Rental }) {
                 <SimpleGrid cols={{ base: 1, sm: 3 }}>
                   <Select label={`Modalidad ${index + 1}`} withAsterisk data={Object.entries(pricingTypes).map(([value, label]) => ({ value, label }))}
                     {...form.getInputProps(`items.${index}.pricingType`)} allowDeselect={false} onChange={value => {
-                      form.setFieldValue(`items.${index}.pricingType`, value as PricingType);
-                      if (value === 'FIXED') form.setFieldValue(`items.${index}.quantity`, 1);
+                      updateItem(index, value === 'FIXED'
+                        ? { pricingType: 'FIXED', quantity: 1 }
+                        : { pricingType: value as PricingType });
                     }} />
                   <NumberInput label={`Tarifa ${index + 1} (L)`} withAsterisk placeholder="0.00" decimalScale={2} allowNegative={false}
                     {...form.getInputProps(`items.${index}.unitPrice`)} />
                   <NumberInput label={`Cantidad ${index + 1}`} withAsterisk description={item.pricingType === 'FIXED' ? 'Periodo completo' : item.pricingType === 'DAILY' ? 'Días acordados' : item.pricingType === 'WEEKLY' ? 'Semanas acordadas' : 'Meses acordados'}
-                    allowDecimal={false} allowNegative={false} {...form.getInputProps(`items.${index}.quantity`)} readOnly={item.pricingType === 'FIXED'} />
+                    allowDecimal={false} allowNegative={false} {...form.getInputProps(`items.${index}.quantity`)}
+                    onChange={value => updateItem(index, { quantity: value })} readOnly={item.pricingType === 'FIXED'} />
                 </SimpleGrid>
                 <SimpleGrid cols={{ base: 1, sm: 2 }}>
-                  <TextInput type="date" label={`Inicio ${index + 1}`} withAsterisk {...form.getInputProps(`items.${index}.startDate`)} />
-                  <TextInput type="date" label={`Devolución esperada ${index + 1}`} withAsterisk min={item.startDate || undefined} {...form.getInputProps(`items.${index}.expectedReturnDate`)} />
+                  <TextInput type="date" label={`Inicio ${index + 1}`} withAsterisk {...form.getInputProps(`items.${index}.startDate`)}
+                    onChange={event => updateItem(index, { startDate: event.currentTarget.value })} />
+                  <TextInput type="date" label={`Devolución esperada ${index + 1}`} withAsterisk min={item.startDate || undefined}
+                    {...form.getInputProps(`items.${index}.expectedReturnDate`)}
+                    readOnly={item.pricingType !== 'FIXED'}
+                    description={item.pricingType === 'FIXED' ? 'Elige la fecha de devolución.'
+                      : `Se calcula: inicio + ${item.quantity || 'N'} ${Number(item.quantity) === 1 ? unitLabels[item.pricingType][0] : unitLabels[item.pricingType][1]}.`} />
                 </SimpleGrid>
               </Stack>
             </Card>)}
             <Button variant="light" leftSection={<IconPlus size={18} />} disabled={form.values.items.length >= 100} onClick={() => form.insertListItem('items', blankItem(crypto.randomUUID()))}>Agregar máquina</Button>
-            <Text size="sm" c="dimmed">El total de cada máquina es la tarifa por la cantidad acordada. Las fechas se registran de forma independiente. Verás el subtotal al guardar.</Text>
+            <Text size="sm" c="dimmed">El total de cada máquina es la tarifa por la cantidad acordada. En las modalidades Diaria, Semanal y Mensual la devolución esperada se calcula con el inicio y la cantidad; en la Fija eliges ambas fechas. Verás el subtotal al guardar.</Text>
           </Stack>
         </Box>
         <Group justify="flex-end">

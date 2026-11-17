@@ -3,7 +3,6 @@
 import {
   Badge,
   Box,
-  Button,
   Card,
   Divider,
   Group,
@@ -13,12 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import {
-  IconClipboardList,
-  IconPlus,
-} from '@tabler/icons-react';
-
-import Link from 'next/link';
+import { IconClipboardList } from '@tabler/icons-react';
 
 import styles from './page.module.css';
 
@@ -53,15 +47,10 @@ const rentals = [
 export default function HomePage() {
   return (
         <Stack gap="lg">
-          <Group justify="space-between" align="flex-start">
-            <Box>
-              <Title order={2}>Panel de rentas</Title>
-              <Text c="dimmed">Vista inicial del flujo operativo de Inncosa.</Text>
-            </Box>
-            <Button component={Link} href="/equipment/new" leftSection={<IconPlus size={18} />} hiddenFrom="xs">
-              Nueva máquina
-            </Button>
-          </Group>
+          <Box>
+            <Title order={2}>Panel de rentas</Title>
+            <Text c="dimmed">Vista inicial del flujo operativo de Inncosa.</Text>
+          </Box>
 
           <Box className={styles.mainGrid}>
             {metrics.map((metric) => (

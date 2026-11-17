@@ -71,6 +71,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
         JsonNode original = read(id);
         Map<String, Object> edited = request();
         itemList(edited).get(0).put("quantity", 4);
+        itemList(edited).get(0).put("expectedReturnDate", "2026-10-07");
         mvc.perform(put("/api/v1/rentals/{id}", id).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(edited)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.subtotal").value(1393.80));
         assertThat(read(id).get("createdAt")).isEqualTo(original.get("createdAt"));
@@ -94,7 +95,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"client", "empty", "nullItem", "duplicate", "zeroPrice", "negativePrice", "decimals", "zeroQuantity", "fractionQuantity", "missingQuantity", "fixedQuantity", "dates", "missingDates", "enum", "missingEquipment"})
+    @ValueSource(strings = {"client", "empty", "nullItem", "duplicate", "zeroPrice", "negativePrice", "decimals", "zeroQuantity", "fractionQuantity", "missingQuantity", "fixedQuantity", "dates", "datesNotMatchingQuantity", "missingDates", "enum", "missingEquipment"})
     void invalidCreationAndUpdateNeverChangePersistedData(String kind) throws Exception {
         UUID id = newRental();
         JsonNode before = read(id);
@@ -113,6 +114,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
             case "missingQuantity" -> item.remove("quantity");
             case "fixedQuantity" -> item.put("pricingType", "FIXED");
             case "dates" -> item.put("expectedReturnDate", "2026-10-01");
+            case "datesNotMatchingQuantity" -> item.put("expectedReturnDate", "2026-10-05");
             case "missingDates" -> item.remove("startDate");
             case "enum" -> item.put("pricingType", "OTHER");
             case "missingEquipment" -> item.remove("equipmentId");
@@ -228,7 +230,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
     }
     private Map<String, Object> request() {
         Map<String, Object> firstItem = new HashMap<>(Map.of("equipmentId", first.toString(), "pricingType", "DAILY", "unitPrice", "123.45",
-                "quantity", 3, "startDate", "2026-10-03", "expectedReturnDate", "2026-10-05"));
+                "quantity", 3, "startDate", "2026-10-03", "expectedReturnDate", "2026-10-06"));
         Map<String, Object> secondItem = new HashMap<>(Map.of("equipmentId", second.toString(), "pricingType", "WEEKLY", "unitPrice", "450.00",
                 "quantity", 2, "startDate", "2026-10-04", "expectedReturnDate", "2026-10-18"));
         return new HashMap<>(Map.of("clientId", client.toString(), "items", new ArrayList<>(List.of(firstItem, secondItem))));

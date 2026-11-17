@@ -63,12 +63,18 @@ public class RentalItem {
         if (start == null || end == null || end.isBefore(start)) {
             throw new BadRequestException("La devolución esperada debe ser igual o posterior al inicio");
         }
+        BigDecimal agreedPrice = RentalPrice.calculate(type, price, quantity);
+        LocalDate expected = RentalPeriod.expectedReturn(type, start, quantity);
+        if (expected != null && !expected.equals(end)) {
+            throw new BadRequestException("La devolución esperada debe ser " + expected
+                    + ": el inicio más la cantidad acordada");
+        }
         RentalItem item = new RentalItem();
         item.id = UUID.randomUUID();
         item.rental = rental;
         item.equipment = equipment;
         item.position = position;
-        item.agreedPrice = RentalPrice.calculate(type, price, quantity);
+        item.agreedPrice = agreedPrice;
         item.pricingType = type;
         item.unitPrice = price.setScale(2);
         item.quantity = quantity;

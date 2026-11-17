@@ -387,7 +387,8 @@ class AvailabilityIntegrationTest extends AbstractPostgresIntegrationTest {
                 "items", List.of(item(machine, start, end)))).get("id").asText());
     }
     private Map<String, Object> item(UUID machine, String start, String end) {
-        return Map.of("equipmentId", machine, "pricingType", "DAILY", "unitPrice", 100,
+        // FIXED keeps free dates, so tests can book any window.
+        return Map.of("equipmentId", machine, "pricingType", "FIXED", "unitPrice", 100,
                 "quantity", 1, "startDate", start, "expectedReturnDate", end);
     }
     private JsonNode create(String url, Object body) throws Exception {

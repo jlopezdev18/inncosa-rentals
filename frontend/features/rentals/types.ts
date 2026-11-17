@@ -93,6 +93,26 @@ export const pricingTypes: Record<PricingType, string> = {
   MONTHLY: "Mensual",
   FIXED: "Fija",
 };
+/**
+ * Expected return for an agreed quantity, matching the backend's RentalPeriod: the start date
+ * plus N days, N weeks or N months (3 days from the 17th returns on the 20th). Returns null for
+ * FIXED rentals, whose dates are free, or while the start date or quantity are incomplete.
+ */
+export function expectedReturnFor(type: PricingType, startDate: string, quantity: number | string): string | null {
+  const amount = Number(quantity);
+  if (type === "FIXED" || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isInteger(amount) || amount < 1) return null;
+  const [year, month, day] = startDate.split("-").map(Number);
+  let result: Date;
+  if (type === "MONTHLY") {
+    // Like Java's plusMonths: Jan 31 + 1 month is Feb 28/29, not Mar 3.
+    const target = new Date(Date.UTC(year, month - 1 + amount, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    result = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), Math.min(day, lastDay)));
+  } else {
+    result = new Date(Date.UTC(year, month - 1, day + amount * (type === "WEEKLY" ? 7 : 1)));
+  }
+  return result.toISOString().slice(0, 10);
+}
 export const rentalStatuses: Record<
   RentalStatus,
   { label: string; color: string }

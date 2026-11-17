@@ -20,6 +20,7 @@ import {
 import {
   IconAlertCircle,
   IconArrowRight,
+  IconCalendarEvent,
   IconCheck,
   IconEdit,
   IconPlus,
@@ -30,6 +31,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { EquipmentPeriods } from "./equipment-periods";
 import { EquipmentStatusBadge } from "./equipment-status-badge";
 import { useEquipmentList } from "./queries";
 import { equipmentStatuses, type Equipment } from "./types";
@@ -69,7 +71,7 @@ export function EquipmentList() {
   const normalizedSearch = search.trim().toLocaleLowerCase("es");
   const filtered = equipment.filter(
     (item) =>
-      (status === "all" || item.status === status) &&
+      (status === "all" || item.displayStatus === status) &&
       [item.name, item.code, item.brand ?? "", item.model ?? ""].some((value) =>
         value.toLocaleLowerCase("es").includes(normalizedSearch),
       ),
@@ -83,19 +85,25 @@ export function EquipmentList() {
     },
     {
       label: "Disponibles",
-      value: equipment.filter((item) => item.status === "AVAILABLE").length,
+      value: equipment.filter((item) => item.displayStatus === "AVAILABLE").length,
       color: "green",
       icon: IconCheck,
     },
     {
+      label: "Reservadas",
+      value: equipment.filter((item) => item.displayStatus === "RESERVED").length,
+      color: "blue",
+      icon: IconCalendarEvent,
+    },
+    {
       label: "Rentadas",
-      value: equipment.filter((item) => item.status === "RENTED").length,
+      value: equipment.filter((item) => item.displayStatus === "RENTED").length,
       color: "orange",
       icon: IconArrowRight,
     },
     {
       label: "En mantenimiento",
-      value: equipment.filter((item) => item.status === "MAINTENANCE").length,
+      value: equipment.filter((item) => item.displayStatus === "MAINTENANCE").length,
       color: "yellow",
       icon: IconTools,
     },
@@ -122,7 +130,7 @@ export function EquipmentList() {
       </Group>
 
       {query.data ? (
-        <SimpleGrid cols={{ base: 2, lg: 4 }}>
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }}>
           {metrics.map((metric) => (
             <Card key={metric.label} withBorder padding="md">
               <Group justify="space-between" wrap="nowrap" mb="sm">
@@ -250,7 +258,7 @@ export function EquipmentList() {
           ) : (
             <>
               <Box className={styles.desktopTable}>
-                <Table.ScrollContainer minWidth={740}>
+                <Table.ScrollContainer minWidth={960}>
                   <Table verticalSpacing="md" highlightOnHover>
                     <Table.Caption>
                       Inventario de máquinas de Inncosa
@@ -262,6 +270,7 @@ export function EquipmentList() {
                         <Table.Th>Marca / modelo</Table.Th>
                         <Table.Th>Año</Table.Th>
                         <Table.Th>Estado</Table.Th>
+                        <Table.Th>Fechas</Table.Th>
                         <Table.Th>Acciones</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
@@ -295,7 +304,10 @@ export function EquipmentList() {
                           </Table.Td>
                           <Table.Td>{item.year ?? "—"}</Table.Td>
                           <Table.Td>
-                            <EquipmentStatusBadge status={item.status} />
+                            <EquipmentStatusBadge status={item.displayStatus} />
+                          </Table.Td>
+                          <Table.Td>
+                            <EquipmentPeriods periods={item.periods} />
                           </Table.Td>
                           <Table.Td>
                             <EditEquipmentLink equipment={item} />
@@ -314,7 +326,7 @@ export function EquipmentList() {
                         <Text c="dark" size="sm" fw={600}>
                           {item.code}
                         </Text>
-                        <EquipmentStatusBadge status={item.status} />
+                        <EquipmentStatusBadge status={item.displayStatus} />
                       </Group>
                       <Text fw={600} className={styles.name}>
                         {item.name}
@@ -337,6 +349,14 @@ export function EquipmentList() {
                           .filter((value) => value !== null && value !== "")
                           .join(" · ") || "Sin marca, modelo ni año"}
                       </Text>
+                      {item.periods.length > 0 ? (
+                        <Box mb="sm">
+                          <Text size="xs" fw={600} c="dimmed" mb={4}>
+                            Fechas
+                          </Text>
+                          <EquipmentPeriods periods={item.periods} />
+                        </Box>
+                      ) : null}
                       <EditEquipmentLink equipment={item} />
                     </Card>
                   ))}
