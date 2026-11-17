@@ -49,10 +49,8 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @BeforeEach
     void seed() throws Exception {
-        jdbc.update("delete from rental_items");
-        jdbc.update("delete from rentals");
-        jdbc.update("delete from equipment");
-        jdbc.update("delete from clients");
+        // TRUNCATE is confined to this suite's disposable Testcontainers database; cascade clears payments.
+        jdbc.execute("truncate table audit_logs, clients, equipment, rentals, rental_items cascade");
         client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999")).get("id").asText());
         first = machine("Taladro");
         second = machine("Mezcladora");
@@ -95,7 +93,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"client", "empty", "nullItem", "duplicate", "zeroPrice", "negativePrice", "decimals", "zeroQuantity", "fractionQuantity", "missingQuantity", "fixedQuantity", "dates", "datesNotMatchingQuantity", "missingDates", "enum", "missingEquipment"})
+    @ValueSource(strings = {"client", "empty", "nullItem", "duplicate", "zeroPrice", "negativePrice", "decimals", "zeroQuantity", "fractionQuantity", "missingPrice", "bothPrices", "zeroTotal", "fixedQuantity", "dates", "datesNotMatchingQuantity", "missingDates", "enum", "missingEquipment"})
     void invalidCreationAndUpdateNeverChangePersistedData(String kind) throws Exception {
         UUID id = newRental();
         JsonNode before = read(id);
@@ -111,7 +109,9 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
             case "decimals" -> item.put("unitPrice", "1.001");
             case "zeroQuantity" -> item.put("quantity", 0);
             case "fractionQuantity" -> item.put("quantity", 1.5);
-            case "missingQuantity" -> item.remove("quantity");
+            case "missingPrice" -> item.remove("unitPrice");
+            case "bothPrices" -> item.put("agreedPrice", "500.00");
+            case "zeroTotal" -> { item.remove("unitPrice"); item.put("agreedPrice", 0); }
             case "fixedQuantity" -> item.put("pricingType", "FIXED");
             case "dates" -> item.put("expectedReturnDate", "2026-10-01");
             case "datesNotMatchingQuantity" -> item.put("expectedReturnDate", "2026-10-05");
@@ -171,12 +171,70 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(jsonPath("$[1].id").value(older.toString()));
     }
 
+    @Test
+    void totalValueIsKeptAndQuantityComesFromTheDates() throws Exception {
+        Map<String, Object> body = request();
+        Map<String, Object> item = itemList(body).get(0);
+        item.remove("unitPrice");
+        item.remove("quantity");
+        item.put("agreedPrice", "1000.00");
+        item.put("startDate", "2026-10-03");
+        item.put("expectedReturnDate", "2026-10-06");
+        Map<String, Object> weekly = itemList(body).get(1);
+        weekly.remove("unitPrice");
+        weekly.remove("quantity");
+        weekly.put("agreedPrice", "700.00");
+        weekly.put("expectedReturnDate", "2026-10-14");
+        UUID id = UUID.fromString(create("/api/v1/rentals", body).get("id").asText());
+        mvc.perform(get("/api/v1/rentals/{id}", id))
+                .andExpect(jsonPath("$.items[0].quantity").value(3))
+                .andExpect(jsonPath("$.items[0].agreedPrice").value(1000.00))
+                .andExpect(jsonPath("$.items[0].unitPrice").value(333.34))
+                .andExpect(jsonPath("$.items[1].quantity").value(2))
+                .andExpect(jsonPath("$.items[1].agreedPrice").value(700.00))
+                .andExpect(jsonPath("$.subtotal").value(1700.00));
+    }
+
+    @Test
+    void initialPaymentsAreSavedWithTheRentalAndCanCombineMethods() throws Exception {
+        Map<String, Object> body = request(); // subtotal 1270.35
+        body.put("payments", List.of(
+                payment("300.00", "CASH"), payment("200.00", "PAYMENT_LINK"), payment("770.35", "CREDIT")));
+        UUID id = UUID.fromString(create("/api/v1/rentals", body).get("id").asText());
+        mvc.perform(get("/api/v1/rentals/{id}", id))
+                .andExpect(jsonPath("$.payments.length()").value(3))
+                .andExpect(jsonPath("$.totalPaid").value(500.00))
+                .andExpect(jsonPath("$.pendingBalance").value(770.35))
+                .andExpect(jsonPath("$.financialStatus").value("PARTIALLY_PAID"));
+    }
+
+    @Test
+    void invalidInitialPaymentRollsBackTheWholeRental() throws Exception {
+        Map<String, Object> body = request();
+        body.put("payments", List.of(payment("1000.00", "CASH"), payment("500.00", "CARD")));
+        mvc.perform(post("/api/v1/rentals").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from rentals", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from payments", Integer.class)).isZero();
+
+        UUID id = newRental();
+        Map<String, Object> edit = request();
+        edit.put("payments", List.of(payment("10.00", "CASH")));
+        mvc.perform(put("/api/v1/rentals/{id}", id).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(edit)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private Map<String, Object> payment(String amount, String method) {
+        return Map.of("requestId", UUID.randomUUID().toString(), "amount", amount, "paymentMethod", method,
+                "paymentDate", "2026-10-03");
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void editAndConfirmAreSerializedOnTheSameRental(boolean confirmFirst) throws Exception {
         UUID id = newRental();
         RentalRequest edit = new RentalRequest(client, List.of(new RentalItemRequest(first, PricingType.MONTHLY,
-                new BigDecimal("800.25"), new BigDecimal("2"), LocalDate.of(2026, 10, 3), LocalDate.of(2026, 12, 3))));
+                new BigDecimal("800.25"), new BigDecimal("2"), LocalDate.of(2026, 10, 3), LocalDate.of(2026, 12, 3), null)));
         CountDownLatch held = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch started = new CountDownLatch(1);

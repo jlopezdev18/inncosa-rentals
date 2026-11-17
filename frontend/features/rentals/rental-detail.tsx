@@ -29,7 +29,7 @@ import { RentalStatusBadge } from "./rental-status-badge";
 import { FinancialStatusBadge } from "./financial-status-badge";
 import { RentalPayments } from "./rental-payments";
 import { RentalExtensions } from "./rental-extensions";
-import { formatDate, formatMoney, pricingTypes } from "./types";
+import { formatDate, formatMoney, formatQuantity, pricingTypes } from "./types";
 
 export function RentalDetail({
   id,
@@ -204,11 +204,11 @@ export function RentalDetail({
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <Box>
                 <Text size="sm" c="dimmed">
-                  Modalidad y tarifa
+                  Duración
                 </Text>
                 <Text>
-                  {pricingTypes[item.pricingType]} ·{" "}
-                  {formatMoney(item.unitPrice)} × {item.quantity}
+                  {formatQuantity(item.pricingType, item.quantity)}
+                  {item.pricingType !== "DAILY" ? ` · ${pricingTypes[item.pricingType]}` : ""}
                 </Text>
               </Box>
               <Box>

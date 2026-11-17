@@ -4,6 +4,7 @@ import com.inncosa.rentals.equipment.domain.Equipment;
 import com.inncosa.rentals.shared.error.BadRequestException;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -57,17 +58,33 @@ public class RentalItem {
 
     protected RentalItem() { }
 
+    /**
+     * The quantity always comes from the dates. Pass either {@code total} (the value of the rental,
+     * with the unit price kept only as a reference) or {@code price} (multiplied by the quantity).
+     * A {@code quantity} sent by the client must match the one derived from the dates.
+     */
     public static RentalItem create(Rental rental, Equipment equipment, int position,
-            PricingType type, BigDecimal price, Integer quantity, LocalDate start, LocalDate end,
-            Instant now, String user) {
+            PricingType type, BigDecimal price, Integer quantity, BigDecimal total,
+            LocalDate start, LocalDate end, Instant now, String user) {
         if (start == null || end == null || end.isBefore(start)) {
             throw new BadRequestException("La devolución esperada debe ser igual o posterior al inicio");
         }
-        BigDecimal agreedPrice = RentalPrice.calculate(type, price, quantity);
-        LocalDate expected = RentalPeriod.expectedReturn(type, start, quantity);
-        if (expected != null && !expected.equals(end)) {
-            throw new BadRequestException("La devolución esperada debe ser " + expected
-                    + ": el inicio más la cantidad acordada");
+        if (type == null) throw new BadRequestException("La modalidad es obligatoria");
+        int computed = RentalPeriod.quantity(type, start, end);
+        if (quantity != null && quantity != computed) {
+            throw new BadRequestException("La cantidad debe ser " + computed + " según las fechas de inicio y devolución");
+        }
+        if ((price == null) == (total == null)) {
+            throw new BadRequestException("Indica el valor de la renta");
+        }
+        BigDecimal agreedPrice;
+        BigDecimal unitPrice;
+        if (total != null) {
+            agreedPrice = RentalPrice.requireTotal(total);
+            unitPrice = agreedPrice.divide(BigDecimal.valueOf(computed), 2, RoundingMode.UP);
+        } else {
+            agreedPrice = RentalPrice.calculate(type, price, computed);
+            unitPrice = price.setScale(2);
         }
         RentalItem item = new RentalItem();
         item.id = UUID.randomUUID();
@@ -76,8 +93,8 @@ public class RentalItem {
         item.position = position;
         item.agreedPrice = agreedPrice;
         item.pricingType = type;
-        item.unitPrice = price.setScale(2);
-        item.quantity = quantity;
+        item.unitPrice = unitPrice;
+        item.quantity = computed;
         item.startDate = start;
         item.expectedReturnDate = end;
         item.status = RentalStatus.DRAFT;

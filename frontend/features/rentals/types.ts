@@ -11,7 +11,7 @@ export type FinancialStatus =
   | "PARTIALLY_PAID"
   | "PAID"
   | "CREDIT_PENDING";
-export type PaymentMethod = "CASH" | "TRANSFER" | "CARD" | "CREDIT" | "OTHER";
+export type PaymentMethod = "CASH" | "TRANSFER" | "CARD" | "PAYMENT_LINK" | "CREDIT" | "OTHER";
 export type PaymentRequest = {
   requestId: string;
   amount: string;
@@ -45,24 +45,27 @@ export type RentalExtension = Omit<ExtensionRequest, "additionalPrice"> & {
   createdAt: string;
   createdBy: string;
 };
-export type RentalItemRequest = {
+type RentalItemBase = {
   equipmentId: string;
   pricingType: PricingType;
-  unitPrice: number;
-  quantity: number;
   startDate: string;
   expectedReturnDate: string;
 };
-export type RentalRequest = { clientId: string; items: RentalItemRequest[] };
+/** The quantity is derived from the dates by the server; agreedPrice is the total value. */
+export type RentalItemRequest = RentalItemBase & { agreedPrice: number };
+/** payments are only accepted when creating: they are saved together with the rental. */
+export type RentalRequest = { clientId: string; items: RentalItemRequest[]; payments?: PaymentRequest[] };
 type Metadata = {
   createdAt: string;
   createdBy: string;
   updatedAt: string;
   updatedBy: string;
 };
-export type RentalItem = RentalItemRequest &
+export type RentalItem = RentalItemBase &
   Metadata & {
     id: string;
+    unitPrice: number;
+    quantity: number;
     equipmentCode: string;
     equipmentName: string;
     agreedPrice: number;
@@ -93,25 +96,47 @@ export const pricingTypes: Record<PricingType, string> = {
   MONTHLY: "Mensual",
   FIXED: "Fija",
 };
+const quantityWords: Record<PricingType, [string, string]> = {
+  DAILY: ["día", "días"], WEEKLY: ["semana", "semanas"], MONTHLY: ["mes", "meses"], FIXED: ["periodo", "periodos"],
+};
+/** "3 días", "1 semana", "2 meses", "1 periodo". */
+export const formatQuantity = (type: PricingType, quantity: number) =>
+  `${quantity} ${quantityWords[type][quantity === 1 ? 0 : 1]}`;
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+const toUtc = (date: string) => {
+  const [year, month, day] = date.split("-").map(Number);
+  return { year, month, day, time: Date.UTC(year, month - 1, day) };
+};
+
+/** Days between the start and return dates (the 17th to the 20th is 3), or null if incomplete. */
+export function rentalDays(startDate: string, returnDate: string): number | null {
+  if (!isoDate.test(startDate) || !isoDate.test(returnDate) || returnDate < startDate) return null;
+  return Math.round((toUtc(returnDate).time - toUtc(startDate).time) / 86_400_000);
+}
+
 /**
- * Expected return for an agreed quantity, matching the backend's RentalPeriod: the start date
- * plus N days, N weeks or N months (3 days from the 17th returns on the 20th). Returns null for
- * FIXED rentals, whose dates are free, or while the start date or quantity are incomplete.
+ * Quantity derived from the dates, matching the backend's RentalPeriod: partial weeks or months
+ * count as a full unit, every rental counts at least 1, and FIXED rentals always count 1.
  */
-export function expectedReturnFor(type: PricingType, startDate: string, quantity: number | string): string | null {
-  const amount = Number(quantity);
-  if (type === "FIXED" || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isInteger(amount) || amount < 1) return null;
-  const [year, month, day] = startDate.split("-").map(Number);
-  let result: Date;
-  if (type === "MONTHLY") {
-    // Like Java's plusMonths: Jan 31 + 1 month is Feb 28/29, not Mar 3.
-    const target = new Date(Date.UTC(year, month - 1 + amount, 1));
-    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-    result = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), Math.min(day, lastDay)));
-  } else {
-    result = new Date(Date.UTC(year, month - 1, day + amount * (type === "WEEKLY" ? 7 : 1)));
+export function quantityFor(type: PricingType, startDate: string, returnDate: string): number | null {
+  const days = rentalDays(startDate, returnDate);
+  if (days === null) return null;
+  let units: number;
+  if (type === "FIXED") units = 1;
+  else if (type === "DAILY") units = days;
+  else if (type === "WEEKLY") units = Math.ceil(days / 7);
+  else {
+    const start = toUtc(startDate);
+    const end = toUtc(returnDate);
+    // Whole months like Java's ChronoUnit.MONTHS.between, then round up like start.plusMonths.
+    let months = (end.year - start.year) * 12 + (end.month - start.month);
+    if (end.day < start.day) months -= 1;
+    const lastDay = new Date(Date.UTC(start.year, start.month - 1 + months + 1, 0)).getUTCDate();
+    const reached = Date.UTC(start.year, start.month - 1 + months, Math.min(start.day, lastDay));
+    units = reached < end.time ? months + 1 : months;
   }
-  return result.toISOString().slice(0, 10);
+  return Math.max(units, 1);
 }
 export const rentalStatuses: Record<
   RentalStatus,
@@ -133,6 +158,7 @@ export const paymentMethods: Record<PaymentMethod, string> = {
   CASH: "Efectivo",
   TRANSFER: "Transferencia",
   CARD: "Tarjeta",
+  PAYMENT_LINK: "Link de pago",
   CREDIT: "Crédito pendiente",
   OTHER: "Otro",
 };

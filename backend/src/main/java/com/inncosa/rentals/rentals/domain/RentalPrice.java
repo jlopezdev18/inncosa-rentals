@@ -19,4 +19,13 @@ public final class RentalPrice {
         }
         return unitPrice.multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.UNNECESSARY);
     }
+
+    /** Validates a rental value entered as a total. */
+    public static BigDecimal requireTotal(BigDecimal total) {
+        if (total == null || total.signum() <= 0 || total.compareTo(new BigDecimal("1000000000000")) >= 0
+                || total.stripTrailingZeros().scale() > 2) {
+            throw new BadRequestException("El valor de la renta debe ser positivo y con hasta dos decimales");
+        }
+        return total.setScale(2, RoundingMode.UNNECESSARY);
+    }
 }
