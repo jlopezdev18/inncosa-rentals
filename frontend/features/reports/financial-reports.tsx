@@ -9,7 +9,7 @@ import { ReportResults, type ReportColumn } from './report-results';
 import { rentalReportColumns, RentalReportLink, RentalReportSummary } from './rental-report-details';
 import type { DateFilter, IncomeReportRecord, PaymentReportRecord } from './types';
 
-type FinanceCategory = 'PAYMENTS' | 'BALANCES' | 'INCOME';
+export type FinanceCategory = 'PAYMENTS' | 'BALANCES' | 'INCOME';
 const categories: { value: FinanceCategory; label: string }[] = [
   { value: 'PAYMENTS', label: 'Pagos recibidos' }, { value: 'BALANCES', label: 'Saldos pendientes' },
   { value: 'INCOME', label: 'Ingresos por rango' },
@@ -51,8 +51,8 @@ function BalancesReport({ clientId, page, onPageChange }: {
     summary={value => <RentalReportSummary value={value} />} onPageChange={onPageChange} />;
 }
 
-export function FinancialReports() {
-  const [category, setCategory] = useState<FinanceCategory>('PAYMENTS');
+export function FinancialReports({ initialCategory = 'PAYMENTS' }: Readonly<{ initialCategory?: FinanceCategory }>) {
+  const [category, setCategory] = useState<FinanceCategory>(initialCategory);
   const [clientId, setClientId] = useState<string | null>(null);
   const [dates, setDates] = useState(() => { const today = todayInHonduras(); return { from: `${today.slice(0, 7)}-01`, to: today }; });
   const [page, setPage] = useState(0);

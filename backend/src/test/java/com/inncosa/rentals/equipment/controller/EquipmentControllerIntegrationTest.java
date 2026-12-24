@@ -249,7 +249,24 @@ class EquipmentControllerIntegrationTest extends AbstractPostgresIntegrationTest
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("MAINTENANCE"));
+                .andExpect(jsonPath("$.status").value("MAINTENANCE"))
+                .andExpect(jsonPath("$.displayStatus").value("MAINTENANCE"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"RESERVED", "RENTED"})
+    void updateStatusRejectsStatesDerivedFromRentals(String derived) throws Exception {
+        String id = createEquipment("Taladro", "Taladro percutor");
+
+        mockMvc.perform(patch("/api/v1/equipment/{id}/status", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"%s\"}".formatted(derived)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/equipment/{id}", id))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.displayStatus").value("AVAILABLE"))
+                .andExpect(jsonPath("$.periods").isEmpty());
     }
 
     @Test

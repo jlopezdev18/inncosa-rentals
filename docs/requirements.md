@@ -8,11 +8,13 @@ Ferretería Inncosa necesita una aplicación PWA para controlar la renta de máq
 
 ### Autenticación y usuarios
 
-- La aplicación debe permitir inicio de sesión mediante Amazon Cognito.
-- Los roles iniciales serán `ADMIN` y `EMPLOYEE`.
-- En el MVP, los usuarios se crearán manualmente en Cognito.
-- La app no debe confiar en roles enviados por el navegador.
-- Spring Boot debe validar el JWT y aplicar autorización por rol.
+- Se inicia sesión con número de celular y contraseña, y se cierra sesión desde el menú de usuario.
+- Roles `SUPERADMIN`, `ADMIN` y `USER`. Cada `USER` tiene los permisos que le elija un administrador (decisión 0008).
+- El administrador crea, edita y desactiva usuarios desde la app y les da una contraseña temporal.
+- El administrador recupera su contraseña con un enlace enviado a su correo.
+- Solo `SUPERADMIN` gestiona administradores y anula pagos. `ADMIN` gestiona a los `USER` y sus permisos.
+- La app no debe confiar en roles enviados por el navegador: Spring Boot aplica la autorización por permiso.
+- Ver la decisión 0007.
 
 ### Máquinas y equipos
 

@@ -1,4 +1,4 @@
-import type { Equipment, EquipmentRequest } from './types';
+import type { Equipment, EquipmentRequest, ManualEquipmentStatus } from './types';
 
 const equipmentUrl = '/api/v1/equipment';
 
@@ -59,5 +59,10 @@ export const equipmentApi = {
     request<Equipment>(`${equipmentUrl}/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify(values),
+    }),
+  updateStatus: (id: string, status: ManualEquipmentStatus) =>
+    request<Equipment>(`${equipmentUrl}/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
     }),
 };

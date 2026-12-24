@@ -61,7 +61,7 @@ class AvailabilityIntegrationTest extends AbstractPostgresIntegrationTest {
         jdbc.update("delete from rentals");
         jdbc.update("delete from equipment");
         jdbc.update("delete from clients");
-        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999")).get("id").asText());
+        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999-0000")).get("id").asText());
         first = machine("Taladro");
         second = machine("Mezcladora");
     }
@@ -89,6 +89,45 @@ class AvailabilityIntegrationTest extends AbstractPostgresIntegrationTest {
         assertThat(read(rejected)).isEqualTo(before);
         mvc.perform(post("/api/v1/rentals/{id}/confirm", booked)).andExpect(status().isOk());
         assertThat(read(booked)).isEqualTo(reserved);
+    }
+
+    @Test
+    void availabilityCheckReportsTheConflictsConfirmWouldRejectWithoutReserving() throws Exception {
+        UUID booked = draft(first, "2026-10-03", "2026-10-05");
+        rentals.confirm(booked);
+        UUID overlapping = draft(first, "2026-10-05", "2026-10-07");
+        maintenance.create(second, new MaintenancePeriodRequest(LocalDate.parse("2026-10-10"), LocalDate.parse("2026-10-12"), "Revisión"));
+        JsonNode before = read(overlapping);
+        mvc.perform(post("/api/v1/rentals/availability").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("items", List.of(
+                        window(first, "2026-10-05", "2026-10-07"), window(second, "2026-10-11", "2026-10-11"))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conflicts.length()").value(2))
+                .andExpect(jsonPath("$.conflicts[0].equipmentId").value(first.toString()))
+                .andExpect(jsonPath("$.conflicts[0].source").value("RENTAL"))
+                .andExpect(jsonPath("$.conflicts[0].referenceId").value(booked.toString()))
+                .andExpect(jsonPath("$.conflicts[0].startDate").value("2026-10-03"))
+                .andExpect(jsonPath("$.conflicts[0].endDate").value("2026-10-05"))
+                .andExpect(jsonPath("$.conflicts[1].equipmentId").value(second.toString()))
+                .andExpect(jsonPath("$.conflicts[1].source").value("MAINTENANCE"));
+        assertThat(read(overlapping)).isEqualTo(before);
+        // Drafts never occupy a machine, so the overlapping draft does not block a free window.
+        mvc.perform(post("/api/v1/rentals/availability").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("items", List.of(window(first, "2026-10-06", "2026-10-08"))))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.conflicts.length()").value(0));
+    }
+
+    @Test
+    void availabilityCheckRejectsInvalidWindowsAndUnknownMachines() throws Exception {
+        mvc.perform(post("/api/v1/rentals/availability").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("items", List.of(window(first, "2026-10-07", "2026-10-05"))))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/rentals/availability").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("items", List.of()))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/rentals/availability").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("items", List.of(window(UUID.randomUUID(), "2026-10-05", "2026-10-07"))))))
+                .andExpect(status().isNotFound());
     }
 
     @ParameterizedTest
@@ -387,8 +426,12 @@ class AvailabilityIntegrationTest extends AbstractPostgresIntegrationTest {
                 "items", List.of(item(machine, start, end)))).get("id").asText());
     }
     private Map<String, Object> item(UUID machine, String start, String end) {
-        return Map.of("equipmentId", machine, "pricingType", "DAILY", "unitPrice", 100,
+        // FIXED keeps free dates, so tests can book any window.
+        return Map.of("equipmentId", machine, "pricingType", "FIXED", "unitPrice", 100,
                 "quantity", 1, "startDate", start, "expectedReturnDate", end);
+    }
+    private Map<String, Object> window(UUID machine, String start, String end) {
+        return Map.of("equipmentId", machine, "startDate", start, "expectedReturnDate", end);
     }
     private JsonNode create(String url, Object body) throws Exception {
         return json.readTree(mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))

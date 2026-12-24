@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/users": {
+      "targetKind": "existing-ui",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d",
+      "activeDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/theme/index.ts",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/users/user-list.module.css",
+        "frontend/features/auth/types.ts"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "033ac85e-4dca-4394-802a-8e8064a98d0d": {
+          "title": "Usuarios — Inncosa Rentas (móvil)",
+          "visualDirection": "faithful reproduction (baseline)",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T19:55:28Z"
+    },
+    "/users (roles y permisos)": {
+      "targetKind": "flow-page",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "c28da040-7e58-486d-9e23-ed7c9fd96bb3",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "c28da040-7e58-486d-9e23-ed7c9fd96bb3": {
+          "title": "Usuarios — roles y permisos",
+          "visualDirection": "current Inncosa style",
+          "parentDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:02:28Z",
+      "sourceDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d"
+    },
+    "/users/[id] (permisos)": {
+      "targetKind": "flow-page",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "ab2abfab-e010-45fd-96f6-2c9349a43a4c",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "ab2abfab-e010-45fd-96f6-2c9349a43a4c": {
+          "title": "Usuario — Permisos",
+          "visualDirection": "current Inncosa style",
+          "parentDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:02:28Z",
+      "sourceDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d"
+    },
+    "/ (Hoy, usuario limitado)": {
+      "targetKind": "flow-page",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "1b21e517-3407-4a7b-ac64-56e848eefb73",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "1b21e517-3407-4a7b-ac64-56e848eefb73": {
+          "title": "Hoy — usuario limitado",
+          "visualDirection": "current Inncosa style",
+          "parentDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:02:28Z",
+      "sourceDraftId": "033ac85e-4dca-4394-802a-8e8064a98d0d"
+    },
+    "/users (escritorio)": {
+      "targetKind": "imported-draft",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "5a156c20-1240-47fa-9683-3417ed2ea244",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "5a156c20-1240-47fa-9683-3417ed2ea244": {
+          "title": "Usuarios — escritorio",
+          "visualDirection": "desktop, authored directly (out of generation credits)",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:42:19Z",
+      "sourceDraftId": null
+    },
+    "/users/[id] (permisos, escritorio)": {
+      "targetKind": "imported-draft",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "e8d8d4c1-fd0a-4af8-86ae-bfad6ba773be",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "e8d8d4c1-fd0a-4af8-86ae-bfad6ba773be": {
+          "title": "Usuario — Permisos (escritorio)",
+          "visualDirection": "desktop, authored directly (out of generation credits)",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:42:19Z",
+      "sourceDraftId": null
+    },
+    "/ (Hoy limitado, escritorio)": {
+      "targetKind": "imported-draft",
+      "projectId": "b204e809-d05d-4b76-aabb-6177dba00c43",
+      "baselineDraftId": null,
+      "activeDraftId": "2e1e96d8-0c69-4162-bd39-825f7ed517ab",
+      "designSystemPath": ".superdesign/design-system.md",
+      "referenceIds": [
+        "frontend-public-brand-inncosa-logo.png"
+      ],
+      "brandAssets": {
+        "logo": {
+          "assetKey": "frontend-public-brand-inncosa-logo.png",
+          "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/b204e809-d05d-4b76-aabb-6177dba00c43/brand-assets/frontend-public-brand-inncosa-logo.png/inncosa-logo.png",
+          "sourcePath": "frontend/public/brand/inncosa-logo.png"
+        }
+      },
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:30",
+        "frontend/app/globals.css",
+        "frontend/components/operating-shell/operating-shell.tsx",
+        "frontend/components/operating-shell/operating-shell.module.css",
+        "frontend/features/users/user-list.tsx",
+        "frontend/features/today/today-view.tsx",
+        "frontend/features/today/today-view.module.css",
+        "frontend/features/equipment/equipment-code.tsx",
+        "frontend/features/equipment/equipment-code.module.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "4c610887080fd3b13091eddd8856f343431fd67a54f0103a4082680abf457b98",
+        ".superdesign/init/theme.md": "18c29b98c6a4ea908fe49c159058f6990c7694b3d777e05a1dbc6cdae3eaf8b7",
+        "frontend/theme/index.ts": "48e79a36191e5a3e0fe572af11a85254974d5735a00408a063a3d86aec20ebfd",
+        "frontend/app/globals.css": "c6e7ba48b950bfcdb50c1e5648b679f9cdb13333c574c1c12b10c5e2c3f2698a",
+        "frontend/components/operating-shell/operating-shell.tsx": "c2258bf7e9aa5878e036d85f0fe83890fde138eb8e500fad0e75f51423d3c5f3",
+        "frontend/components/operating-shell/operating-shell.module.css": "91f4fbf7113f50dd86e2f01b95115c924492648c0a74c9a72a8827cac38b18b1",
+        "frontend/features/users/user-list.tsx": "d1b4b7b3e6abe46641e5ca21ad1fa27bf380d155557c1169105b9a15240ef7ec",
+        "frontend/features/users/user-list.module.css": "7b8271cf178203aef2504f06e52eae92fa408a2c7f064e6f4f57032ab25694f8",
+        "frontend/features/auth/types.ts": "6c9bfa96279efa5a0945eb8d1dff5c95ed47edf20e281f30388a68bdb6dfac4d"
+      },
+      "components": [],
+      "drafts": {
+        "2e1e96d8-0c69-4162-bd39-825f7ed517ab": {
+          "title": "Hoy — usuario limitado (escritorio)",
+          "visualDirection": "desktop, authored directly (out of generation credits)",
+          "currentVersion": 1
+        }
+      },
+      "updatedAt": "2026-12-24T20:42:19Z",
+      "sourceDraftId": null
+    }
+  }
+}

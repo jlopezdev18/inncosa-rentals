@@ -61,7 +61,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
     void seed() throws Exception {
         // TRUNCATE is confined to this suite's disposable Testcontainers database.
         jdbc.execute("truncate table audit_logs, clients, equipment, rentals, rental_items cascade");
-        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999")).get("id").asText());
+        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999-0000")).get("id").asText());
         machine = UUID.fromString(create("/api/v1/equipment", Map.of("name", "Taladro", "description", "Prueba")).get("id").asText());
     }
 
@@ -80,7 +80,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
         jdbc.update("update rentals set status = 'RETURNED' where id = ?", UUID.fromString(rental.get("id").asText()));
         create(url + "/payments", payment("50", "CARD"));
         mvc.perform(get(url)).andExpect(jsonPath("$.financialStatus").value("PAID")).andExpect(jsonPath("$.pendingBalance").value(0));
-        mvc.perform(post(url + "/payments/" + advance.get("id").asText() + "/void")
+        mvc.perform(post(url + "/payments/" + advance.get("id").asText() + "/void").with(admin())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" Error de registro \"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("VOIDED"))
                 .andExpect(jsonPath("$.voidReason").value("Error de registro"));
@@ -144,19 +144,19 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
         var body = payment("70", "CASH");
         JsonNode paid = create(url + "/payments", body);
         String voidUrl = url + "/payments/" + paid.get("id").asText() + "/void";
-        mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"  \"}"))
+        mvc.perform(post(voidUrl).with(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"  \"}"))
                 .andExpect(status().isBadRequest());
         String request = "{\"reason\":\"Corregir importe\"}";
-        mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
+        mvc.perform(post(voidUrl).with(admin()).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
         var audit = jdbc.queryForMap("select * from audit_logs where action = 'VOID'");
         assertThat(json.readTree(audit.get("previous_values").toString()).get("status").asText()).isEqualTo("RECORDED");
         assertThat(json.readTree(audit.get("new_values").toString()).get("status").asText()).isEqualTo("VOIDED");
-        assertThat(audit.get("actor")).isEqualTo("system");
+        assertThat(audit.get("actor")).isEqualTo("admin");
         assertThat(audit.values().toString()).doesNotContain("Corregir importe");
-        mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
+        mvc.perform(post(voidUrl).with(admin()).contentType(MediaType.APPLICATION_JSON).content(request)).andExpect(status().isOk());
         assertThat(jdbc.queryForObject("select count(*) from audit_logs where action = 'VOID'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from payment_void_audits", Integer.class)).isZero();
-        mvc.perform(post(voidUrl).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Otra\"}"))
+        mvc.perform(post(voidUrl).with(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Otra\"}"))
                 .andExpect(status().isConflict());
         assertThat(create(url + "/payments", body).get("status").asText()).isEqualTo("VOIDED");
         mvc.perform(get(url)).andExpect(jsonPath("$.financialStatus").value("UNPAID"));
@@ -194,7 +194,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
         var replacement = Map.of("clientId", client, "items", List.of(Map.of("equipmentId", machine,
                 "pricingType", "FIXED", "unitPrice", 10, "quantity", 1, "startDate", "2026-12-01", "expectedReturnDate", "2026-12-03")));
         mvc.perform(put(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(replacement))).andExpect(status().isConflict());
-        mvc.perform(post(url + "/payments/" + paid.get("id").asText() + "/void").contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Cambiar acuerdo\"}"))
+        mvc.perform(post(url + "/payments/" + paid.get("id").asText() + "/void").with(admin()).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Cambiar acuerdo\"}"))
                 .andExpect(status().isOk());
         mvc.perform(put(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(replacement))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.grandTotal").value(10)).andExpect(jsonPath("$.pendingBalance").value(10));
@@ -310,7 +310,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.createdBy").value("operador"))
                 .andReturn().getResponse().getContentAsString());
-        mvc.perform(post(url + "/payments/" + paid.get("id").asText() + "/void").with(user("administrador"))
+        mvc.perform(post(url + "/payments/" + paid.get("id").asText() + "/void").with(admin("administrador"))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Error\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.voidedBy").value("administrador"));
         assertThat(jdbc.queryForObject("select actor from audit_logs where action = 'VOID'", String.class)).isEqualTo("administrador");
@@ -365,7 +365,7 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
         String firstUrl = rentalUrl(first);
         String secondUrl = rentalUrl(second);
         JsonNode paid = create(firstUrl + "/payments", payment("30", "CASH"));
-        mvc.perform(post(secondUrl + "/payments/" + paid.get("id").asText() + "/void").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post(secondUrl + "/payments/" + paid.get("id").asText() + "/void").with(admin()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"Error\"}")).andExpect(status().isNotFound());
         String wrongItem = secondUrl + "/items/" + first.get("items").get(0).get("id").asText() + "/extensions";
         mvc.perform(get(wrongItem)).andExpect(status().isNotFound());
@@ -476,5 +476,16 @@ class RentalFinanceIntegrationTest extends AbstractPostgresIntegrationTest {
     JsonNode create(String url, Object body) throws Exception {
         return json.readTree(mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+    }
+
+    /** Voiding payments needs the superadmin's PAYMENTS_VOID permission. */
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor admin() {
+        return admin("admin");
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor admin(String name) {
+        return user(name).authorities(com.inncosa.rentals.auth.security.AuthenticatedUser.authoritiesFor(
+                com.inncosa.rentals.users.domain.UserRole.SUPERADMIN,
+                java.util.EnumSet.allOf(com.inncosa.rentals.users.domain.Permission.class)));
     }
 }

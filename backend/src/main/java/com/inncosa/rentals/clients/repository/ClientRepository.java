@@ -14,8 +14,10 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
             where lower(c.name) like lower(:pattern) escape '!'
                or lower(c.identityNumber) like lower(:pattern) escape '!'
                or lower(c.phone) like lower(:pattern) escape '!'
+               or c.phone like :phonePattern escape '!'
                or lower(c.rtn) like lower(:pattern) escape '!'
             order by lower(c.name), c.id
             """)
-    List<Client> search(@Param("pattern") String pattern);
+    /** phonePattern matches the stored 8 digits, so "9999-0000" finds 99990000. */
+    List<Client> search(@Param("pattern") String pattern, @Param("phonePattern") String phonePattern);
 }

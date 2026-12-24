@@ -1,5 +1,22 @@
 :root {
   color-scheme: light;
+  --app-surface: #ecedeb;
+  --app-ink: #23272b;
+  --app-hairline: #d6d8d4;
+  --bottom-nav-height: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* FullCalendar classic theme, in the app's palette. */
+  --fc-classic-button: var(--app-ink);
+  --fc-classic-button-border: var(--app-ink);
+  --fc-classic-button-strong: var(--mantine-color-inncosa-7);
+  --fc-classic-button-strong-border: var(--mantine-color-inncosa-8);
+  --fc-classic-button-outline: rgba(157, 65, 72, 0.45);
+  --fc-classic-primary: var(--mantine-color-inncosa-7);
+  --fc-classic-today: rgba(232, 163, 23, 0.14);
+  --fc-classic-now: var(--mantine-color-red-6);
+  --fc-classic-foreground: var(--app-ink);
+  --fc-classic-border: var(--app-hairline);
 }
 
 * {
@@ -13,7 +30,10 @@ body {
 
 body {
   margin: 0;
-  background: #f6f8fb;
+  background: var(--app-surface);
+  color: var(--app-ink);
+  font-variant-numeric: lining-nums;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {
@@ -21,3 +41,24 @@ a {
   text-decoration: none;
 }
 
+/* Amounts line up digit by digit in tables and summaries. */
+.money {
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* Touch screens: 16px inputs avoid iOS zooming on focus, and small buttons stay tappable. */
+@media (pointer: coarse) {
+  .mantine-Input-input {
+    font-size: max(16px, var(--input-fz, 16px));
+  }
+
+  .mantine-Button-root {
+    min-height: 2.5rem;
+  }
+
+  .mantine-ActionIcon-root {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+}

@@ -27,7 +27,7 @@ Las fotos requieren conexion y no se guardan en el cache offline.
 El MVP permitira operar el flujo principal de rentas con conexion a internet:
 
 - Autenticacion con Amazon Cognito.
-- Roles iniciales: `ADMIN` y `EMPLOYEE`.
+- Roles `SUPERADMIN`, `ADMIN` y `USER`, con permisos por usuario (decisión 0008).
 - Gestion de maquinas con codigo automatico.
 - Gestion de clientes.
 - Rentas con una o varias maquinas.

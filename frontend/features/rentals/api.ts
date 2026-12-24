@@ -1,4 +1,4 @@
-import type { Rental, RentalRequest, Payment, PaymentRequest, RentalExtension, ExtensionRequest } from './types';
+import type { AvailabilityConflict, AvailabilityWindow, Rental, RentalRequest, Payment, PaymentRequest, RentalExtension, ExtensionRequest } from './types';
 
 const url = '/api/v1/rentals';
 type Conflict = { equipmentId: string; equipmentCode: string; startDate: string };
@@ -40,6 +40,7 @@ export const rentalsApi = {
   find: (id: string, signal?: AbortSignal) => request<Rental>(`${url}/${encodeURIComponent(id)}`, { signal }),
   create: (values: RentalRequest) => request<Rental>(url, { method: 'POST', body: JSON.stringify(values) }),
   update: (id: string, values: RentalRequest) => request<Rental>(`${url}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(values) }),
+  availability: (items: AvailabilityWindow[], signal?: AbortSignal) => request<{ conflicts: AvailabilityConflict[] }>(`${url}/availability`, { method: 'POST', body: JSON.stringify({ items }), signal }),
   confirm: (id: string) => request<Rental>(`${url}/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
   pay: (id: string, values: PaymentRequest) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(values) }),
   voidPayment: (id: string, paymentId: string, reason: string) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`, { method: 'POST', body: JSON.stringify({ reason }) }),

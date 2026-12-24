@@ -5,6 +5,7 @@ import com.inncosa.rentals.audit.domain.*;
 import com.inncosa.rentals.audit.service.*;
 import com.inncosa.rentals.shared.security.CurrentActor;
 import com.inncosa.rentals.equipment.domain.EquipmentCodeGenerator;
+import com.inncosa.rentals.equipment.domain.EquipmentStatus;
 import com.inncosa.rentals.equipment.domain.EquipmentYearValidator;
 import com.inncosa.rentals.equipment.dto.EquipmentCreateRequest;
 import com.inncosa.rentals.equipment.dto.EquipmentMapper;
@@ -73,9 +74,7 @@ public class EquipmentService {
 
     @Transactional(readOnly = true)
     public List<EquipmentResponse> findAll() {
-        return equipmentRepository.findAllByOrderByCodeAsc().stream()
-                .map(equipmentMapper::toResponse)
-                .toList();
+        return equipmentMapper.toResponses(equipmentRepository.findAllByOrderByCodeAsc());
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +115,10 @@ public class EquipmentService {
 
     @Transactional
     public EquipmentResponse updateStatus(UUID id, EquipmentStatusUpdateRequest request) {
+        if (request.status() == EquipmentStatus.RESERVED || request.status() == EquipmentStatus.RENTED) {
+            throw new BadRequestException("Reservada y Rentada se calculan a partir de las rentas; "
+                    + "solo puedes elegir Disponible, Mantenimiento o Inactiva");
+        }
         Equipment equipment = locks.lockAll(List.of(id)).get(id);
         if (equipment.getStatus() == request.status()) return equipmentMapper.toResponse(equipment);
         var previous = BusinessAuditSnapshots.equipment(equipment);

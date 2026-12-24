@@ -7,7 +7,6 @@ import {
   Card,
   Group,
   Modal,
-  SimpleGrid,
   Skeleton,
   Stack,
   Text,
@@ -18,18 +17,22 @@ import { notifications } from "@mantine/notifications";
 import { IconAlertCircle, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useAuth } from "@/features/auth/auth-context";
 import { reportKeys } from "@/features/reports/queries";
 import { calendarKeys } from "@/features/calendar/queries";
 import { ConflictCalendarLinks } from "@/features/calendar/conflict-calendar-links";
 import { RentalItemPhotos } from "@/features/photos/rental-item-photos";
+import { EquipmentCode } from "@/features/equipment/equipment-code";
 import { rentalsApi, RentalApiError } from "./api";
-import { rentalKeys, useRental } from "./queries";
+import { AvailabilityConflicts } from "./availability-conflicts";
+import { rentalKeys, useRental, useRentalAvailability } from "./queries";
 import { RentalForm } from "./rental-form";
 import { RentalStatusBadge } from "./rental-status-badge";
 import { FinancialStatusBadge } from "./financial-status-badge";
 import { RentalPayments } from "./rental-payments";
 import { RentalExtensions } from "./rental-extensions";
-import { formatDate, formatMoney, pricingTypes } from "./types";
+import { formatDate, formatMoney, formatQuantity, pricingTypes } from "./types";
+import styles from "./rental-detail.module.css";
 
 export function RentalDetail({
   id,
@@ -38,7 +41,18 @@ export function RentalDetail({
   id: string;
   editing?: boolean;
 }) {
+  const { can } = useAuth();
   const query = useRental(id);
+  // Only a draft can still be reserved; check its machines with the same rule as confirming.
+  const availability = useRentalAvailability(
+    query.data?.status === "DRAFT"
+      ? query.data.items.map((item) => ({
+          equipmentId: item.equipmentId,
+          startDate: item.startDate,
+          expectedReturnDate: item.expectedReturnDate,
+        }))
+      : [],
+  );
   const queryClient = useQueryClient();
   const [opened, { open, close }] = useDisclosure();
   const confirmation = useMutation({
@@ -101,10 +115,15 @@ export function RentalDetail({
   }
   const rental = query.data;
   const editable =
+    can("RENTALS_EDIT") &&
     rental.status === "DRAFT" &&
     !rental.payments.some((payment) => payment.status === "RECORDED");
   if (editing && editable)
     return <RentalForm key={rental.id} rental={rental} />;
+  const shortReference = rental.id.replace(/-/g, "").slice(0, 8).toUpperCase();
+  const hasActions = rental.status === "DRAFT" && (can("RENTALS_CREATE") || can("RENTALS_EDIT"));
+  const conflicts = hasActions ? (availability.data ?? []) : [];
+  const occupied = conflicts.length > 0;
   return (
     <Stack gap="lg" maw={1000} mx="auto">
       <Box>
@@ -114,17 +133,19 @@ export function RentalDetail({
           variant="subtle"
           leftSection={<IconArrowLeft size={16} />}
           disabled={confirmation.isPending}
+          px={0}
         >
-          Volver a rentas
+          Rentas
         </Button>
-        <Group justify="space-between" mt="md">
-          <Title order={1} size="h2">
-            Renta de {rental.clientName}
+        <Group justify="space-between" align="flex-start" mt="xs" wrap="nowrap">
+          <Title order={1} size="h2" className={styles.title}>
+            {rental.clientName}
           </Title>
           <RentalStatusBadge status={rental.status} />
         </Group>
-        <Text size="xs" c="dimmed">
-          Referencia: {rental.id}
+        <Text size="sm" c="dimmed">
+          Renta {shortReference}, {rental.items.length}{" "}
+          {rental.items.length === 1 ? "máquina" : "máquinas"}
         </Text>
       </Box>
       {editing ? (
@@ -143,48 +164,25 @@ export function RentalDetail({
           {confirmation.error.message}
         </Alert>
       ) : null}
-      <Card withBorder padding="lg">
-        <Stack>
-          <Group justify="space-between">
-            <Text fw={600}>{rental.items.length} máquinas</Text>
+      <section className={styles.money} aria-label="Resumen de pagos">
+        <Box className={styles.balance}>
+          <Group gap="sm" justify="space-between" wrap="nowrap">
+            <Text size="sm" c="dimmed">Saldo pendiente</Text>
             <FinancialStatusBadge status={rental.financialStatus} />
           </Group>
-          <SimpleGrid cols={{ base: 1, sm: 3 }}>
-            <Box>
-              <Text size="sm" c="dimmed">
-                Subtotal de renta
-              </Text>
-              <Text>{formatMoney(rental.rentalSubtotal)}</Text>
-            </Box>
-            <Box>
-              <Text size="sm" c="dimmed">
-                Extensiones
-              </Text>
-              <Text>{formatMoney(rental.extensionTotal)}</Text>
-            </Box>
-            <Box>
-              <Text size="sm" c="dimmed">
-                Total
-              </Text>
-              <Text fw={700}>{formatMoney(rental.grandTotal)}</Text>
-            </Box>
-            <Box>
-              <Text size="sm" c="dimmed">
-                Pagos recibidos
-              </Text>
-              <Text fw={600}>{formatMoney(rental.totalPaid)}</Text>
-            </Box>
-            <Box>
-              <Text size="sm" c="dimmed">
-                Saldo pendiente
-              </Text>
-              <Text fw={700} size="xl">
-                {formatMoney(rental.pendingBalance)}
-              </Text>
-            </Box>
-          </SimpleGrid>
-        </Stack>
-      </Card>
+          <Text className={`${styles.balanceAmount} money`}>
+            {formatMoney(rental.pendingBalance)}
+          </Text>
+        </Box>
+        <dl className={styles.breakdown}>
+          <div><dt>Renta</dt><dd className="money">{formatMoney(rental.rentalSubtotal)}</dd></div>
+          {rental.extensionTotal > 0 ? (
+            <div><dt>Extensiones</dt><dd className="money">{formatMoney(rental.extensionTotal)}</dd></div>
+          ) : null}
+          <div className={styles.strong}><dt>Total</dt><dd className="money">{formatMoney(rental.grandTotal)}</dd></div>
+          <div><dt>Pagado</dt><dd className="money">{formatMoney(rental.totalPaid)}</dd></div>
+        </dl>
+      </section>
       {rental.status === "DRAFT" && !editable ? (
         <Alert color="blue">
           Este borrador tiene pagos registrados. El acuerdo se conserva para
@@ -195,41 +193,25 @@ export function RentalDetail({
       {rental.items.map((item) => (
         <Card withBorder padding="lg" key={item.id}>
           <Stack>
-            <Group justify="space-between">
-              <Title order={2} size="h4">
-                {item.equipmentCode} · {item.equipmentName}
-              </Title>
-              <RentalStatusBadge status={item.status} />
-            </Group>
-            <SimpleGrid cols={{ base: 1, sm: 2 }}>
-              <Box>
-                <Text size="sm" c="dimmed">
-                  Modalidad y tarifa
-                </Text>
-                <Text>
-                  {pricingTypes[item.pricingType]} ·{" "}
-                  {formatMoney(item.unitPrice)} × {item.quantity}
-                </Text>
-              </Box>
-              <Box>
-                <Text size="sm" c="dimmed">
-                  Total acordado
-                </Text>
-                <Text fw={700}>{formatMoney(item.agreedPrice)}</Text>
-              </Box>
-              <Box>
-                <Text size="sm" c="dimmed">
-                  Inicio
-                </Text>
-                <Text>{formatDate(item.startDate)}</Text>
-              </Box>
-              <Box>
-                <Text size="sm" c="dimmed">
-                  Devolución esperada
-                </Text>
-                <Text>{formatDate(item.expectedReturnDate)}</Text>
-              </Box>
-            </SimpleGrid>
+            <Box className={styles.itemTitle}>
+              <Group justify="space-between" align="center" wrap="nowrap" mb={6}>
+                <EquipmentCode code={item.equipmentCode} size="lg" />
+                <RentalStatusBadge status={item.status} />
+              </Group>
+              <Title order={2} size="h4">{item.equipmentName}</Title>
+            </Box>
+            <dl className={styles.facts}>
+              <div><dt>Inicio</dt><dd>{formatDate(item.startDate)}</dd></div>
+              <div><dt>Devolución esperada</dt><dd>{formatDate(item.expectedReturnDate)}</dd></div>
+              <div>
+                <dt>Duración</dt>
+                <dd>
+                  {formatQuantity(item.pricingType, item.quantity)}
+                  {item.pricingType !== "DAILY" ? `, tarifa ${pricingTypes[item.pricingType].toLocaleLowerCase("es")}` : ""}
+                </dd>
+              </div>
+              <div><dt>Total acordado</dt><dd className="money"><strong>{formatMoney(item.agreedPrice)}</strong></dd></div>
+            </dl>
             <RentalExtensions
               rentalId={id}
               rentalStatus={rental.status}
@@ -240,8 +222,12 @@ export function RentalDetail({
         </Card>
       ))}
       <RentalPayments rental={rental} />
-      {rental.status === "DRAFT" ? (
-        <Group justify="flex-end">
+      <AvailabilityConflicts
+        conflicts={conflicts}
+        title="No se puede confirmar la reserva"
+      />
+      {hasActions ? (
+        <div className={styles.actionBar}>
           {editable ? (
             <Button
               component={Link}
@@ -258,10 +244,12 @@ export function RentalDetail({
               open();
             }}
             loading={confirmation.isPending}
+            disabled={occupied}
+            title={occupied ? "Hay máquinas ocupadas en esas fechas" : undefined}
           >
-            Confirmar renta
+            Confirmar reserva
           </Button>
-        </Group>
+        </div>
       ) : null}
       <Modal
         opened={opened}
@@ -277,7 +265,7 @@ export function RentalDetail({
         <Stack>
           <Text>
             Se reservarán {rental.items.length} máquinas para{" "}
-            {rental.clientName}, por {formatMoney(rental.subtotal)}. El acuerdo
+            {rental.clientName}, por {formatMoney(rental.grandTotal)}. El acuerdo
             quedará guardado y ya no podrás editar este borrador.
           </Text>
           {confirmation.isError ? (
@@ -296,8 +284,9 @@ export function RentalDetail({
             </Button>
             <Button
               loading={confirmation.isPending}
+              disabled={occupied}
               onClick={() => {
-                if (!confirmation.isPending) confirmation.mutate();
+                if (!confirmation.isPending && !occupied) confirmation.mutate();
               }}
             >
               Confirmar reserva

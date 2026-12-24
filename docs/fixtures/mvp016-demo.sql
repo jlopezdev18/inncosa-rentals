@@ -6,8 +6,8 @@ END $$;
 TRUNCATE TABLE audit_logs, clients, equipment, rentals, rental_items CASCADE;
 
 INSERT INTO clients (id, name, identity_number, phone, created_at, created_by, updated_at, updated_by)
-VALUES ('10000000-0000-0000-0000-000000000001', 'Cliente demostración MVP016', 'MVP016-DEMO-1', '9999-0016', now(), 'verification', now(), 'verification'),
-       ('10000000-0000-0000-0000-000000000002', 'Segundo cliente MVP016', 'MVP016-DEMO-2', '9999-0017', now(), 'verification', now(), 'verification');
+VALUES ('10000000-0000-0000-0000-000000000001', 'Cliente demostración MVP016', 'MVP016-DEMO-1', '99990016', now(), 'verification', now(), 'verification'),
+       ('10000000-0000-0000-0000-000000000002', 'Segundo cliente MVP016', 'MVP016-DEMO-2', '99990017', now(), 'verification', now(), 'verification');
 
 INSERT INTO equipment (id, code, name, description, status, created_at, created_by, updated_at, updated_by)
 SELECT ('20000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'DEMO-' || lpad(n::text, 3, '0'),

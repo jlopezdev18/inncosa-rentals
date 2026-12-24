@@ -7,6 +7,8 @@ import { IconAlertCircle, IconArrowLeft, IconCheck, IconDeviceFloppy } from '@ta
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { normalizePhone, phoneValidator } from '@/components/phone-input/phone';
+import { PhoneInput } from '@/components/phone-input/phone-input';
 import { reportKeys } from '@/features/reports/queries';
 
 import { clientsApi } from './api';
@@ -35,7 +37,7 @@ export function ClientForm({ client }: { client?: Client }) {
     validate: {
       name: (value) => required(value, 'El nombre', 120),
       identityNumber: (value) => required(value, 'La identidad', 30),
-      phone: (value) => required(value, 'El teléfono', 30),
+      phone: phoneValidator('teléfono'),
       address: (value) => value.trim().length > 500 ? 'La dirección admite hasta 500 caracteres.' : null,
       rtn: (value) => value.trim().length > 30 ? 'El RTN admite hasta 30 caracteres.' : null,
       email: (value) => !value.trim() ? null : value.trim().length > 254
@@ -69,7 +71,7 @@ export function ClientForm({ client }: { client?: Client }) {
     mutation.reset();
     mutation.mutate({
       name: values.name.trim(), identityNumber: values.identityNumber.trim(),
-      phone: values.phone.trim(), address: values.address.trim() || null,
+      phone: normalizePhone(values.phone) ?? values.phone.trim(), address: values.address.trim() || null,
       rtn: values.rtn.trim() || null, email: values.email.trim() || null, notes: values.notes.trim() || null,
     });
   }
@@ -93,7 +95,7 @@ export function ClientForm({ client }: { client?: Client }) {
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               <TextInput label="Identidad" placeholder="Número de identidad" withAsterisk maxLength={30}
                 key={form.key('identityNumber')} {...form.getInputProps('identityNumber')} disabled={mutation.isPending} />
-              <TextInput label="Teléfono" placeholder="Ej. +504 9999-0000" withAsterisk maxLength={30} type="tel" autoComplete="tel"
+              <PhoneInput label="Teléfono" withAsterisk autoComplete="tel-national"
                 key={form.key('phone')} {...form.getInputProps('phone')} disabled={mutation.isPending} />
             </SimpleGrid>
             <Textarea label="Dirección" placeholder="Barrio, calle y referencias (opcional)" maxLength={500} minRows={3} autosize autoComplete="street-address"

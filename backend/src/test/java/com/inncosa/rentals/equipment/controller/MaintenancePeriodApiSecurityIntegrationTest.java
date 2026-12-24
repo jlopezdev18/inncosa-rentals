@@ -21,14 +21,14 @@ class MaintenancePeriodApiSecurityIntegrationTest extends AbstractPostgresIntegr
     @Autowired MockMvc mvc;
 
     @Test
-    void allMaintenanceOperationsAreDeniedWhenPublicEquipmentAccessIsDisabled() throws Exception {
+    void allMaintenanceOperationsRequireLoginWhenPublicEquipmentAccessIsDisabled() throws Exception {
         String url = "/api/v1/equipment/" + UUID.randomUUID() + "/maintenance-periods";
         String detail = url + "/" + UUID.randomUUID();
-        mvc.perform(get(url)).andExpect(status().isForbidden());
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(put(detail).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
-        mvc.perform(delete(detail)).andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete(detail)).andExpect(status().isUnauthorized());
     }
 }

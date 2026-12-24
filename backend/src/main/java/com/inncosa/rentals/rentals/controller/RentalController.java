@@ -28,6 +28,11 @@ public class RentalController {
     public RentalResponse update(@PathVariable UUID id, @Valid @RequestBody RentalRequest request) {
         return service.update(id, request);
     }
+    /** Previews what confirming these items would conflict with; it reserves nothing. */
+    @PostMapping("/availability")
+    public AvailabilityCheckResponse checkAvailability(@Valid @RequestBody AvailabilityCheckRequest request) {
+        return service.checkAvailability(request);
+    }
     @PostMapping("/{id}/confirm")
     public RentalResponse confirm(@PathVariable UUID id) { return service.confirm(id); }
 }

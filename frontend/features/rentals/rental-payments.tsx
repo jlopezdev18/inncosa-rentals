@@ -22,6 +22,7 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/auth-context";
 import { reportKeys } from "@/features/reports/queries";
 import { rentalsApi, RentalApiError } from "./api";
 import {
@@ -46,6 +47,7 @@ type Values = {
 
 export function RentalPayments({ rental }: { rental: Rental }) {
   const queryClient = useQueryClient();
+  const { can } = useAuth();
   const [opened, { open, close }] = useDisclosure();
   const [voiding, setVoiding] = useState<Payment | null>(null);
   const [reason, setReason] = useState("");
@@ -135,7 +137,7 @@ export function RentalPayments({ rental }: { rental: Rental }) {
           <Title order={2} size="h4">
             Pagos e historial
           </Title>
-          <Button
+          {can("PAYMENTS_REGISTER") ? <Button
             onClick={() => {
               payment.reset();
               form.setFieldValue("paymentDate", todayInHonduras());
@@ -149,7 +151,7 @@ export function RentalPayments({ rental }: { rental: Rental }) {
             }
           >
             Registrar pago
-          </Button>
+          </Button> : null}
         </Group>
         {rental.payments.length === 0 ? (
           <Text c="dimmed">Todavía no hay pagos registrados.</Text>
@@ -190,7 +192,8 @@ export function RentalPayments({ rental }: { rental: Rental }) {
                       {record.voidedBy} · {formatTimestamp(record.voidedAt!)}
                     </Text>
                   </Alert>
-                ) : (
+                ) : can("PAYMENTS_VOID") ? (
+                  // Only the superadmin may void a payment; the API enforces it too.
                   <Group justify="flex-end">
                     <Button
                       size="xs"
@@ -206,7 +209,7 @@ export function RentalPayments({ rental }: { rental: Rental }) {
                       Anular registro
                     </Button>
                   </Group>
-                )}
+                ) : null}
               </Stack>
             </Card>
           ))

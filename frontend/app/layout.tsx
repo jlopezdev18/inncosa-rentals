@@ -9,11 +9,19 @@ import './globals.css';
 
 import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import type { Metadata, Viewport } from 'next';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 
 import { AppProviders } from '@/components/app-providers/app-providers';
-import { OperatingShell } from '@/components/operating-shell/operating-shell';
 import { ServiceWorkerRegistration } from '@/components/pwa/service-worker-registration';
+import { AuthGate } from '@/features/auth/auth-gate';
 import { brandColor } from '@/theme';
+
+const barlow = Barlow({
+  subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-barlow', display: 'swap',
+});
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'], weight: ['600', '700'], variable: '--font-barlow-condensed', display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Inncosa Rentas',
@@ -25,7 +33,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Inncosa Rentas', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: brandColor };
+export const viewport: Viewport = { themeColor: brandColor, viewportFit: 'cover' };
 
 export default function RootLayout({
   children,
@@ -33,13 +41,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" {...mantineHtmlProps}>
+    <html lang="es" {...mantineHtmlProps} className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <head>
         <ColorSchemeScript defaultColorScheme="light" />
       </head>
       <body>
         <ServiceWorkerRegistration />
-        <AppProviders><OperatingShell>{children}</OperatingShell></AppProviders>
+        <AppProviders><AuthGate>{children}</AuthGate></AppProviders>
       </body>
     </html>
   );

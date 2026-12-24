@@ -333,9 +333,9 @@ class ReportsIntegrationTest extends AbstractPostgresIntegrationTest {
 
     @Test
     void enabledPublicReportsPermitOnlyReads() throws Exception {
-        mvc.perform(post(BASE + "/equipment")).andExpect(status().isForbidden());
-        mvc.perform(put(BASE + "/income")).andExpect(status().isForbidden());
-        mvc.perform(delete(BASE + "/pending-balances")).andExpect(status().isForbidden());
+        mvc.perform(post(BASE + "/equipment")).andExpect(status().isUnauthorized());
+        mvc.perform(put(BASE + "/income")).andExpect(status().isUnauthorized());
+        mvc.perform(delete(BASE + "/pending-balances")).andExpect(status().isUnauthorized());
     }
 
     private JsonNode report(String endpoint) throws Exception {
@@ -372,7 +372,7 @@ class ReportsIntegrationTest extends AbstractPostgresIntegrationTest {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into clients (id, name, identity_number, phone, created_at, created_by, updated_at, updated_by)
-                values (?, ?, ?, '9999', now(), 'test', now(), 'test')
+                values (?, ?, ?, '99990000', now(), 'test', now(), 'test')
                 """, id, name, id.toString().substring(0, 8));
         return id;
     }

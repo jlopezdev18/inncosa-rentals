@@ -1,0 +1,115 @@
+.title {
+  overflow-wrap: anywhere;
+}
+
+/* Money first: the pending balance is what the counter asks about. */
+.money {
+  background: #fff;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--mantine-spacing-lg);
+}
+
+.balanceAmount {
+  font-family: var(--font-barlow-condensed), sans-serif;
+  font-size: clamp(2.25rem, 9vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.breakdown {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+
+.breakdown dt {
+  color: var(--mantine-color-dimmed);
+}
+
+.breakdown dd {
+  margin: 0;
+}
+
+.breakdown .strong {
+  border-top: 1px solid var(--app-hairline);
+  font-weight: 700;
+  padding-top: 6px;
+}
+
+.breakdown .strong dt {
+  color: inherit;
+}
+
+.itemTitle {
+  min-width: 0;
+}
+
+.itemTitle h2 {
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* Draft actions stay within reach: pinned to the bottom, above the phone navigation. */
+.actionBar {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  bottom: var(--mantine-spacing-md);
+  box-shadow: var(--mantine-shadow-md);
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  justify-content: flex-end;
+  padding: var(--mantine-spacing-sm);
+  position: sticky;
+  z-index: 50;
+}
+
+@media (min-width: 48em) {
+  .money {
+    align-items: end;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  }
+
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 47.99em) {
+  .actionBar {
+    border-radius: 0;
+    border-width: 1px 0 0;
+    bottom: calc(var(--bottom-nav-height) + var(--safe-bottom));
+    box-shadow: 0 -4px 12px rgba(35, 39, 43, 0.08);
+    margin-inline: calc(var(--mantine-spacing-md) * -1);
+  }
+
+  .actionBar > * {
+    flex: 1;
+  }
+}

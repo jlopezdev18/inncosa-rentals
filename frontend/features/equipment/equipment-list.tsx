@@ -6,9 +6,9 @@ import {
   Button,
   Card,
   Center,
+  Chip,
   Group,
-  Select,
-  SimpleGrid,
+  ScrollArea,
   Skeleton,
   Stack,
   Table,
@@ -19,8 +19,6 @@ import {
 } from "@mantine/core";
 import {
   IconAlertCircle,
-  IconArrowRight,
-  IconCheck,
   IconEdit,
   IconPlus,
   IconRefresh,
@@ -30,116 +28,91 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { useAuth } from "@/features/auth/auth-context";
+import { EquipmentCode } from "./equipment-code";
+import { EquipmentPeriods } from "./equipment-periods";
 import { EquipmentStatusBadge } from "./equipment-status-badge";
 import { useEquipmentList } from "./queries";
 import { equipmentStatuses, type Equipment } from "./types";
 import styles from "./equipment-list.module.css";
 
 function EditEquipmentLink({ equipment }: { equipment: Equipment }) {
+  const { can } = useAuth();
+  // Someone who may only change the status reaches the same screen, which then shows only the status.
+  const editLabel = can('EQUIPMENT_EDIT') ? 'Editar' : can('EQUIPMENT_STATUS') ? 'Estado' : null;
   return (
     <Group gap="xs">
-      <Button
-        component={Link}
-        href={`/equipment/${equipment.id}/calendar`}
-        variant="light"
-        size="xs"
-        aria-label={`Calendario de ${equipment.name}`}
-      >
-        Calendario
-      </Button>
-      <Button
-        component={Link}
-        href={`/equipment/${equipment.id}/edit`}
-        variant="light"
-        size="xs"
-        leftSection={<IconEdit size={16} />}
-        aria-label={`Editar ${equipment.name}`}
-      >
-        Editar
-      </Button>
+      {can('CALENDAR_VIEW') ? (
+        <Button
+          component={Link}
+          href={`/equipment/${equipment.id}/calendar`}
+          variant="light"
+          size="xs"
+          aria-label={`Calendario de ${equipment.name}`}
+        >
+          Calendario
+        </Button>
+      ) : null}
+      {editLabel ? (
+        <Button
+          component={Link}
+          href={`/equipment/${equipment.id}/edit`}
+          variant="light"
+          size="xs"
+          leftSection={<IconEdit size={16} />}
+          aria-label={`${editLabel} ${equipment.name}`}
+        >
+          {editLabel}
+        </Button>
+      ) : null}
     </Group>
   );
 }
 
 export function EquipmentList() {
+  const { can } = useAuth();
+  const canCreate = can('EQUIPMENT_EDIT');
   const query = useEquipmentList();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<string | null>("all");
+  const [status, setStatus] = useState<string>("all");
   const equipment = query.data ?? [];
   const normalizedSearch = search.trim().toLocaleLowerCase("es");
   const filtered = equipment.filter(
     (item) =>
-      (status === "all" || item.status === status) &&
+      (status === "all" || item.displayStatus === status) &&
       [item.name, item.code, item.brand ?? "", item.model ?? ""].some((value) =>
         value.toLocaleLowerCase("es").includes(normalizedSearch),
       ),
   );
-  const metrics = [
-    {
-      label: "Total registradas",
-      value: equipment.length,
-      color: "dark",
-      icon: IconTools,
-    },
-    {
-      label: "Disponibles",
-      value: equipment.filter((item) => item.status === "AVAILABLE").length,
-      color: "green",
-      icon: IconCheck,
-    },
-    {
-      label: "Rentadas",
-      value: equipment.filter((item) => item.status === "RENTED").length,
-      color: "orange",
-      icon: IconArrowRight,
-    },
-    {
-      label: "En mantenimiento",
-      value: equipment.filter((item) => item.status === "MAINTENANCE").length,
-      color: "yellow",
-      icon: IconTools,
-    },
-  ];
+  const statusCounts = Object.keys(equipmentStatuses)
+    .map((value) => ({
+      value,
+      label: equipmentStatuses[value as keyof typeof equipmentStatuses].label,
+      count: equipment.filter((item) => item.displayStatus === value).length,
+    }))
+    .filter((entry) => entry.count > 0);
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="flex-start">
+      <Group justify="space-between" align="flex-end">
         <Box>
           <Title order={1} size="h2">
             Máquinas
           </Title>
           <Text c="dimmed">
-            Consulta y administra el equipo de la ferretería.
+            Estado y fechas ocupadas de cada máquina.
           </Text>
         </Box>
-        <Button
-          component={Link}
-          href="/equipment/new"
-          leftSection={<IconPlus size={18} />}
-        >
-          Nueva máquina
-        </Button>
+        {canCreate ? (
+          <Button
+            component={Link}
+            href="/equipment/new"
+            leftSection={<IconPlus size={18} />}
+          >
+            Nueva máquina
+          </Button>
+        ) : null}
       </Group>
-
-      {query.data ? (
-        <SimpleGrid cols={{ base: 2, lg: 4 }}>
-          {metrics.map((metric) => (
-            <Card key={metric.label} withBorder padding="md">
-              <Group justify="space-between" wrap="nowrap" mb="sm">
-                <Text size="sm" c="dimmed">
-                  {metric.label}
-                </Text>
-                <ThemeIcon variant="light" color={metric.color}>
-                  <metric.icon size={18} />
-                </ThemeIcon>
-              </Group>
-              <Text size="xl" fw={700}>
-                {metric.value}
-              </Text>
-            </Card>
-          ))}
-        </SimpleGrid>
-      ) : null}
 
       {query.isError ? (
         <Alert
@@ -173,28 +146,29 @@ export function EquipmentList() {
           </Stack>
         </Card>
       ) : query.data ? (
-        <Card withBorder padding="lg">
-          <Box className={styles.filters}>
+        <Card withBorder padding="md">
+          <Stack gap="sm">
             <TextInput
-              label="Buscar máquinas"
-              placeholder="Nombre, código, marca o modelo"
+              aria-label="Buscar máquinas"
+              placeholder="Buscar por nombre, código, marca o modelo"
               leftSection={<IconSearch size={18} />}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
+              type="search"
             />
-            <Select
-              label="Estado"
-              value={status}
-              onChange={setStatus}
-              allowDeselect={false}
-              data={[
-                { value: "all", label: "Todos los estados" },
-                ...Object.entries(equipmentStatuses).map(
-                  ([value, { label }]) => ({ value, label }),
-                ),
-              ]}
-            />
-          </Box>
+            <ScrollArea type="never">
+              <Chip.Group value={status ?? "all"} onChange={(value) => setStatus(value as string)}>
+                <Group gap="xs" wrap="nowrap" pb={2}>
+                  <Chip value="all" variant="outline">Todas {equipment.length}</Chip>
+                  {statusCounts.map((entry) => (
+                    <Chip key={entry.value} value={entry.value} variant="outline">
+                      {entry.label} {entry.count}
+                    </Chip>
+                  ))}
+                </Group>
+              </Chip.Group>
+            </ScrollArea>
+          </Stack>
           <Group justify="space-between" my="lg">
             <Text size="sm" c="dimmed" aria-live="polite">
               {filtered.length} de {equipment.length} máquinas
@@ -226,7 +200,7 @@ export function EquipmentList() {
                     ? "Agrega el equipo para comenzar a organizar tus rentas."
                     : "Prueba otro nombre o cambia el filtro de estado."}
                 </Text>
-                {equipment.length === 0 ? (
+                {equipment.length === 0 && canCreate ? (
                   <Button
                     component={Link}
                     href="/equipment/new"
@@ -250,7 +224,7 @@ export function EquipmentList() {
           ) : (
             <>
               <Box className={styles.desktopTable}>
-                <Table.ScrollContainer minWidth={740}>
+                <Table.ScrollContainer minWidth={960}>
                   <Table verticalSpacing="md" highlightOnHover>
                     <Table.Caption>
                       Inventario de máquinas de Inncosa
@@ -262,6 +236,7 @@ export function EquipmentList() {
                         <Table.Th>Marca / modelo</Table.Th>
                         <Table.Th>Año</Table.Th>
                         <Table.Th>Estado</Table.Th>
+                        <Table.Th>Fechas</Table.Th>
                         <Table.Th>Acciones</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
@@ -269,9 +244,7 @@ export function EquipmentList() {
                       {filtered.map((item) => (
                         <Table.Tr key={item.id}>
                           <Table.Td>
-                            <Text size="sm" fw={600} c="dark">
-                              {item.code}
-                            </Text>
+                            <EquipmentCode code={item.code} />
                           </Table.Td>
                           <Table.Td maw={320}>
                             <Text fw={600} size="sm" className={styles.name}>
@@ -295,7 +268,10 @@ export function EquipmentList() {
                           </Table.Td>
                           <Table.Td>{item.year ?? "—"}</Table.Td>
                           <Table.Td>
-                            <EquipmentStatusBadge status={item.status} />
+                            <EquipmentStatusBadge status={item.displayStatus} />
+                          </Table.Td>
+                          <Table.Td>
+                            <EquipmentPeriods periods={item.periods} />
                           </Table.Td>
                           <Table.Td>
                             <EditEquipmentLink equipment={item} />
@@ -311,10 +287,8 @@ export function EquipmentList() {
                   {filtered.map((item) => (
                     <Card key={item.id} withBorder padding="md">
                       <Group justify="space-between" mb="sm">
-                        <Text c="dark" size="sm" fw={600}>
-                          {item.code}
-                        </Text>
-                        <EquipmentStatusBadge status={item.status} />
+                        <EquipmentCode code={item.code} />
+                        <EquipmentStatusBadge status={item.displayStatus} />
                       </Group>
                       <Text fw={600} className={styles.name}>
                         {item.name}
@@ -337,6 +311,14 @@ export function EquipmentList() {
                           .filter((value) => value !== null && value !== "")
                           .join(" · ") || "Sin marca, modelo ni año"}
                       </Text>
+                      {item.periods.length > 0 ? (
+                        <Box mb="sm">
+                          <Text size="xs" fw={600} c="dimmed" mb={4}>
+                            Fechas
+                          </Text>
+                          <EquipmentPeriods periods={item.periods} />
+                        </Box>
+                      ) : null}
                       <EditEquipmentLink equipment={item} />
                     </Card>
                   ))}

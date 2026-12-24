@@ -450,9 +450,9 @@ class PhotosIntegrationTest extends AbstractPostgresIntegrationTest {
 
     private JsonNode rental(String equipment) throws Exception {
         String client = create("/api/v1/clients", Map.of("name", "Photo client", "identityNumber", UUID.randomUUID().toString().substring(0, 30),
-                "phone", "9999")).get("id").asText();
+                "phone", "9999-0000")).get("id").asText();
         Map<String, Object> item = Map.of("equipmentId", equipment, "pricingType", "DAILY", "unitPrice", 100,
-                "quantity", 1, "startDate", "2031-01-03", "expectedReturnDate", "2031-01-05");
+                "quantity", 2, "startDate", "2031-01-03", "expectedReturnDate", "2031-01-05");
         return create("/api/v1/rentals", Map.of("clientId", client, "items", List.of(item)));
     }
 

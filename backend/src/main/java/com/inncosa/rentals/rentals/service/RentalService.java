@@ -10,6 +10,7 @@ import com.inncosa.rentals.clients.repository.ClientRepository;
 import com.inncosa.rentals.equipment.domain.Equipment;
 import com.inncosa.rentals.equipment.domain.EquipmentStatus;
 import com.inncosa.rentals.equipment.repository.EquipmentRepository;
+import com.inncosa.rentals.payments.service.PaymentService;
 import com.inncosa.rentals.rentals.domain.*;
 import com.inncosa.rentals.rentals.dto.*;
 import com.inncosa.rentals.rentals.repository.RentalRepository;
@@ -31,9 +32,11 @@ public class RentalService {
     private final Clock clock;
     private final AvailabilityService availability;
     private final AuditService audit;
+    private final PaymentService payments;
 
     public RentalService(RentalRepository rentals, ClientRepository clients, EquipmentRepository equipment,
-            RentalMapper mapper, Clock clock, AvailabilityService availability, AuditService audit) {
+            RentalMapper mapper, Clock clock, AvailabilityService availability, AuditService audit,
+            PaymentService payments) {
         this.rentals = rentals;
         this.clients = clients;
         this.equipment = equipment;
@@ -41,17 +44,22 @@ public class RentalService {
         this.clock = clock;
         this.availability = availability;
         this.audit = audit;
+        this.payments = payments;
     }
 
     @Transactional
     public RentalResponse create(RentalRequest request) {
         Client client = getClient(request.clientId());
         Instant now = clock.instant();
-        Rental rental = Rental.create(client, now, CurrentActor.name());
-        rental.replaceDraft(client, buildItems(rental, request, now), now, CurrentActor.name());
-        rentals.save(rental);
+        Rental draft = Rental.create(client, now, CurrentActor.name());
+        draft.replaceDraft(client, buildItems(draft, request, now), now, CurrentActor.name());
+        // The id is assigned up front, so save() merges and returns the managed copy; keep using that one,
+        // because payments are added to the managed instance and the response must include them.
+        Rental rental = rentals.save(draft);
         audit.record(AuditAction.CREATE, AuditEntityType.RENTAL, rental.getId(), null, rental.getId(),
                 new AuditSnapshot(), BusinessAuditSnapshots.rental(rental));
+        // Same transaction: an invalid payment rolls back the whole rental.
+        request.initialPayments().forEach(payment -> payments.create(rental.getId(), payment));
         return mapper.toResponse(rental);
     }
 
@@ -67,6 +75,9 @@ public class RentalService {
 
     @Transactional
     public RentalResponse update(UUID id, RentalRequest request) {
+        if (!request.initialPayments().isEmpty()) {
+            throw new BadRequestException("Los pagos de una renta existente se registran desde su detalle");
+        }
         Rental rental = locked(id);
         rental.requireEditableDraft();
         Client client = getClient(request.clientId());
@@ -81,6 +92,11 @@ public class RentalService {
         rental.replaceDraft(client, items, now, CurrentActor.name());
         audit.record(AuditAction.UPDATE, AuditEntityType.RENTAL, id, null, id, previous, next);
         return mapper.toResponse(rental);
+    }
+
+    public AvailabilityCheckResponse checkAvailability(AvailabilityCheckRequest request) {
+        return new AvailabilityCheckResponse(availability.findConflicts(request.items().stream().map(item ->
+                new AvailabilityWindow(item.equipmentId(), item.startDate(), item.expectedReturnDate())).toList()));
     }
 
     @Transactional
@@ -110,7 +126,8 @@ public class RentalService {
             if (machine == null) throw missing("La máquina " + item.equipmentId());
             requireUsable(machine);
             items.add(RentalItem.create(rental, machine, items.size(), item.pricingType(), item.unitPrice(),
-                    item.quantity().intValueExact(), item.startDate(), item.expectedReturnDate(), now, CurrentActor.name()));
+                    item.quantity() == null ? null : item.quantity().intValueExact(), item.agreedPrice(),
+                    item.startDate(), item.expectedReturnDate(), now, CurrentActor.name()));
         }
         return items;
     }

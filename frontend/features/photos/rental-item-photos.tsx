@@ -41,9 +41,9 @@ export function RentalItemPhotos({ context, status }: { context: EvidenceContext
   const key = ['photos', 'rentalItem', context.rentalId, context.rentalItemId];
   const confirmed = status !== 'DRAFT' && status !== 'CANCELLED';
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => photosApi.list(target, signal), retry: false, enabled: status !== 'DRAFT' });
-  if (status === 'DRAFT') return <Text size="sm" c="dimmed">Confirma la renta para agregar fotos de entrega y devolución.</Text>;
+  if (status === 'DRAFT') return <Text size="sm" c="dimmed">Reserva la renta para agregar fotos de entrega y devolución de esta máquina.</Text>;
   return <Stack gap="md">
-    <Title order={3} size="h5">Fotografías de la renta</Title>
+    <Title order={3} size="h5">Fotografías de esta máquina</Title>
     {query.isPending ? <Text size="sm" role="status">Cargando fotografías…</Text> : null}
     {query.isError ? <Alert color="red" title="No pudimos cargar las fotografías" role="alert"><Stack gap="xs">
       <Text size="sm">{query.error.message}</Text>

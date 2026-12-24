@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class CalendarApiSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
     @Autowired MockMvc mvc;
-    @Test void calendarIsDeniedWhenPublicAccessIsDisabled() throws Exception {
-        mvc.perform(get("/api/v1/calendar?from=2026-10-01&to=2026-10-02")).andExpect(status().isForbidden());
+    @Test void calendarRequiresLoginWhenPublicAccessIsDisabled() throws Exception {
+        mvc.perform(get("/api/v1/calendar?from=2026-10-01&to=2026-10-02")).andExpect(status().isUnauthorized());
     }
 }

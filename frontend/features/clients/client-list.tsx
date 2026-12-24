@@ -1,21 +1,26 @@
 'use client';
 
-import { Alert, Box, Button, Card, Center, Group, Skeleton, Stack, Table, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
+import { Alert, Anchor, Box, Button, Card, Center, Group, Skeleton, Stack, Table, Text, TextInput, ThemeIcon, Title } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconAlertCircle, IconEdit, IconPlus, IconRefresh, IconSearch, IconUsers } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
+import { useAuth } from '@/features/auth/auth-context';
 import { useClientList } from './queries';
 import type { Client } from './types';
 import styles from './client-list.module.css';
 
 function EditClientLink({ client }: { client: Client }) {
+  const { can } = useAuth();
+  if (!can('CLIENTS_EDIT')) return null;
   return <Button component={Link} href={`/clients/${client.id}/edit`} variant="light" size="xs"
     leftSection={<IconEdit size={16} />} aria-label={`Editar ${client.name}`}>Editar</Button>;
 }
 
 export function ClientList() {
+  const { can } = useAuth();
+  const canCreate = can('CLIENTS_CREATE');
   const [search, setSearch] = useState('');
   const [debouncedSearch] = useDebouncedValue(search.trim(), 250);
   const query = useClientList(debouncedSearch);
@@ -24,12 +29,12 @@ export function ClientList() {
 
   return (
     <Stack gap="lg">
-      <Group justify="space-between" align="flex-start">
-        <Box><Title order={1} size="h2">Clientes</Title><Text c="dimmed">Consulta y administra los clientes de la ferretería.</Text></Box>
-        <Button component={Link} href="/clients/new" leftSection={<IconPlus size={18} />}>Nuevo cliente</Button>
+      <Group justify="space-between" align="flex-end">
+        <Box><Title order={1} size="h2">Clientes</Title><Text c="dimmed">Datos de contacto y facturación de cada cliente.</Text></Box>
+        {canCreate ? <Button component={Link} href="/clients/new" leftSection={<IconPlus size={18} />}>Nuevo cliente</Button> : null}
       </Group>
-      <Card withBorder padding="lg">
-        <TextInput label="Buscar clientes" placeholder="Nombre, identidad, teléfono o RTN" leftSection={<IconSearch size={18} />}
+      <Card withBorder padding="md">
+        <TextInput aria-label="Buscar clientes" type="search" placeholder="Buscar por nombre, identidad, teléfono o RTN" leftSection={<IconSearch size={18} />}
           value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
         <Group justify="space-between" my="lg">
           <Text size="sm" c="dimmed" aria-live="polite">{searching ? 'Buscando clientes…' : query.data
@@ -50,7 +55,7 @@ export function ClientList() {
             <Title order={3} size="h4">{debouncedSearch ? 'No hay coincidencias' : 'Registra tu primer cliente'}</Title>
             <Text c="dimmed" ta="center">{debouncedSearch ? 'Prueba otro nombre, identidad, teléfono o RTN.' : 'Agrega un cliente para comenzar a organizar sus rentas.'}</Text>
             {debouncedSearch ? <Button variant="light" onClick={() => setSearch('')}>Limpiar búsqueda</Button>
-              : <Button component={Link} href="/clients/new" leftSection={<IconPlus size={18} />}>Registrar cliente</Button>}
+              : canCreate ? <Button component={Link} href="/clients/new" leftSection={<IconPlus size={18} />}>Registrar cliente</Button> : null}
           </Stack></Center>
         ) : (
           <>
@@ -81,7 +86,7 @@ export function ClientList() {
                   <Stack gap="xs">
                     <Text fw={600} className={styles.name}>{client.name}</Text>
                     <Text size="sm" className={styles.name}>Identidad: {client.identityNumber}</Text>
-                    <Text size="sm" className={styles.name}>Teléfono: {client.phone}</Text>
+                    <Text size="sm" className={styles.name}>Teléfono: <Anchor href={`tel:${client.phone.replace(/[^\d+]/g, '')}`} fw={600}>{client.phone}</Anchor></Text>
                     {client.rtn ? <Text size="sm" className={styles.name}>RTN: {client.rtn}</Text> : null}
                     {client.email ? <Text size="sm" className={styles.name}>{client.email}</Text> : null}
                     <Text size="sm" c="dimmed" className={styles.name}>{client.address ?? 'Sin dirección'}</Text>

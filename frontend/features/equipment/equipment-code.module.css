@@ -1,0 +1,40 @@
+/* Asset tag: the riveted plate a machine carries in the yard. */
+.plate {
+  align-items: center;
+  background: #f7f7f5;
+  border: 1px solid var(--app-ink);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #f7f7f5, inset 0 0 0 3px rgba(35, 39, 43, 0.18);
+  color: var(--app-ink);
+  display: inline-flex;
+  flex-shrink: 0;
+  font-family: var(--font-barlow-condensed), sans-serif;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+  gap: 6px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+
+.plate::before,
+.plate::after {
+  background: rgba(35, 39, 43, 0.45);
+  border-radius: 50%;
+  content: '';
+  height: 3px;
+  width: 3px;
+}
+
+.lg {
+  font-size: 1.0625rem;
+  padding: 6px 9px;
+}
+
+.sm {
+  font-size: 0.75rem;
+  gap: 4px;
+  padding: 3px 5px;
+}

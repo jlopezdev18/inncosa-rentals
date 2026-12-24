@@ -28,14 +28,14 @@ class PhotosApiSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         UUID id = UUID.randomUUID();
         String equipment = "/api/v1/equipment/" + id + "/photos";
         String item = "/api/v1/rentals/" + id + "/items/" + id + "/photos";
-        mvc.perform(get(equipment)).andExpect(status().isForbidden());
-        mvc.perform(get(item)).andExpect(status().isForbidden());
+        mvc.perform(get(equipment)).andExpect(status().isUnauthorized());
+        mvc.perform(get(item)).andExpect(status().isUnauthorized());
         mvc.perform(post(equipment + "/uploads").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post(item + "/uploads").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/photos/{id}/confirm", id)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/photos/{id}/read-url", id)).andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/photos/{id}/confirm", id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/photos/{id}/read-url", id)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/equipment")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/rentals")).andExpect(status().isOk());
     }
