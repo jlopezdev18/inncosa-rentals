@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Anchor, Card, Group, NumberInput, Select, SimpleGrid, Stack, Text } from '@mantine/core';
 import Link from 'next/link';
+import { useAuth } from '@/features/auth/auth-context';
+import { EquipmentCode } from '@/features/equipment/equipment-code';
 import { EquipmentStatusBadge } from '@/features/equipment/equipment-status-badge';
 import { RentalStatusBadge } from '@/features/rentals/rental-status-badge';
 import { formatDate } from '@/features/rentals/types';
@@ -15,12 +17,16 @@ const categories: { value: EquipmentCategory; label: string }[] = [
   { value: 'AVAILABLE', label: 'Máquinas disponibles' }, { value: 'RENTED', label: 'Máquinas rentadas' },
   { value: 'OVERDUE', label: 'Máquinas atrasadas' }, { value: 'EXPIRING', label: 'Próximas a vencer' },
 ];
-const machineColumn: ReportColumn<EquipmentReportRecord> = {
-  label: 'Máquina', render: row => <Stack gap={2}>
-    <Anchor component={Link} href={`/equipment/${row.equipmentId}/edit`}>{row.equipmentCode}</Anchor>
+function MachineCell({ row }: { row: EquipmentReportRecord }) {
+  const { can } = useAuth();
+  return <Stack gap={4} align="flex-start">
+    {can('EQUIPMENT_EDIT') ? (
+      <Anchor component={Link} href={`/equipment/${row.equipmentId}/edit`} aria-label={`Editar ${row.equipmentCode}`}><EquipmentCode code={row.equipmentCode} /></Anchor>
+    ) : <EquipmentCode code={row.equipmentCode} />}
     <Text size="sm">{row.equipmentName}</Text>
-  </Stack>,
-};
+  </Stack>;
+}
+const machineColumn: ReportColumn<EquipmentReportRecord> = { label: 'Máquina', render: row => <MachineCell row={row} /> };
 const availableColumns: ReportColumn<EquipmentReportRecord>[] = [machineColumn,
   { label: 'Estado de la máquina', render: row => <EquipmentStatusBadge status={row.equipmentStatus} /> },
 ];

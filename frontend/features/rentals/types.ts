@@ -55,6 +55,14 @@ type RentalItemBase = {
 export type RentalItemRequest = RentalItemBase & { agreedPrice: number };
 /** payments are only accepted when creating: they are saved together with the rental. */
 export type RentalRequest = { clientId: string; items: RentalItemRequest[]; payments?: PaymentRequest[] };
+
+/** A machine and the dates it would be reserved for. */
+export type AvailabilityWindow = { equipmentId: string; startDate: string; expectedReturnDate: string };
+/** What already occupies a machine. A null endDate is a rental still waiting to be returned. */
+export type AvailabilityConflict = {
+  equipmentId: string; equipmentCode: string; source: 'RENTAL' | 'MAINTENANCE';
+  referenceId: string; rentalItemId: string | null; startDate: string; endDate: string | null;
+};
 type Metadata = {
   createdAt: string;
   createdBy: string;

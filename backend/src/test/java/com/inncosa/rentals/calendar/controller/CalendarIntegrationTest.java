@@ -42,7 +42,7 @@ class CalendarIntegrationTest extends AbstractPostgresIntegrationTest {
         client = UUID.randomUUID();
         jdbc.update("""
                 insert into clients (id, name, identity_number, phone, created_at, created_by, updated_at, updated_by)
-                values (?, 'Ana', ?, '9999', now(), 'test', now(), 'test')
+                values (?, 'Ana', ?, '99990000', now(), 'test', now(), 'test')
                 """, client, client.toString().substring(0, 8));
     }
 
@@ -138,9 +138,9 @@ class CalendarIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test void publicCalendarIsReadOnly() throws Exception {
-        mvc.perform(post("/api/v1/calendar")).andExpect(status().isForbidden());
-        mvc.perform(put("/api/v1/calendar")).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/v1/calendar")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/calendar")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/calendar")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/calendar")).andExpect(status().isUnauthorized());
     }
 
     @Test void extendingAnOverdueRentalThroughTheRealApiClosesItsOpenCalendarPeriod() throws Exception {

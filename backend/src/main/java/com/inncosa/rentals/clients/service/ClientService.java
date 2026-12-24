@@ -6,6 +6,7 @@ import com.inncosa.rentals.clients.dto.ClientRequest;
 import com.inncosa.rentals.clients.dto.ClientResponse;
 import com.inncosa.rentals.clients.repository.ClientRepository;
 import com.inncosa.rentals.shared.error.ResourceNotFoundException;
+import com.inncosa.rentals.shared.security.CurrentActor;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
@@ -15,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ClientService {
 
-    private static final String SYSTEM_USER = "system";
     private final ClientRepository repository;
     private final ClientMapper mapper;
     private final Clock clock;
@@ -29,14 +29,17 @@ public class ClientService {
     @Transactional
     public ClientResponse create(ClientRequest request) {
         Client client = Client.create(request.name(), request.identityNumber(), request.phone(),
-                request.address(), request.rtn(), request.email(), request.notes(), clock.instant(), SYSTEM_USER);
+                request.address(), request.rtn(), request.email(), request.notes(), clock.instant(), CurrentActor.name());
         return mapper.toResponse(repository.save(client));
     }
 
     @Transactional(readOnly = true)
     public List<ClientResponse> findAll(String search) {
         String literal = search.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        return repository.search("%" + literal + "%").stream().map(mapper::toResponse).toList();
+        String pattern = "%" + literal + "%";
+        String digits = search.replaceAll("\\D", "");
+        String phonePattern = digits.isEmpty() ? pattern : "%" + digits + "%";
+        return repository.search(pattern, phonePattern).stream().map(mapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +51,7 @@ public class ClientService {
     public ClientResponse update(UUID id, ClientRequest request) {
         Client client = getClient(id);
         client.updateDetails(request.name(), request.identityNumber(), request.phone(), request.address(),
-                request.rtn(), request.email(), request.notes(), clock.instant(), SYSTEM_USER);
+                request.rtn(), request.email(), request.notes(), clock.instant(), CurrentActor.name());
         return mapper.toResponse(client);
     }
 

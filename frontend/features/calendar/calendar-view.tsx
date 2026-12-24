@@ -14,6 +14,7 @@ import {
   Box,
   Button,
   Card,
+  Collapse,
   Group,
   Modal,
   MultiSelect,
@@ -27,10 +28,14 @@ import { useMediaQuery, useMounted } from "@mantine/hooks";
 import {
   IconAlertTriangle,
   IconCalendar,
+  IconChevronDown,
+  IconFilter,
   IconRefresh,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { useAuth } from "@/features/auth/auth-context";
+import { EquipmentCode } from "@/features/equipment/equipment-code";
 import { useEquipmentList } from "@/features/equipment/queries";
 import {
   formatDate,
@@ -44,6 +49,13 @@ import { eventTypes, type CalendarEvent, type EventType } from "./types";
 import styles from "./calendar.module.css";
 
 const allTypes = Object.keys(eventTypes) as EventType[];
+/** Event colors come from the theme, so they match the status badges everywhere else. */
+function eventColor(event: CalendarEvent) {
+  if (event.status === "OVERDUE") return "var(--mantine-color-red-6)";
+  if (event.type === "MAINTENANCE") return "var(--mantine-color-yellow-8)";
+  if (event.type === "EXTENSION") return "var(--mantine-color-violet-8)";
+  return "var(--mantine-color-blue-8)";
+}
 const overdueLabel = (days: number) =>
   `Atrasada · ${days} ${days === 1 ? "día" : "días"}`;
 const labels = Object.entries(rentalStatuses)
@@ -72,6 +84,7 @@ function CalendarContent({
   equipmentId?: string;
   initialDate?: string;
 }) {
+  const canViewRentals = useAuth().can("RENTALS_VIEW");
   const machines = useEquipmentList();
   const mobile = useMediaQuery("(max-width: 47.99em)", undefined, {
     getInitialValueInEffect: false,
@@ -82,6 +95,9 @@ function CalendarContent({
   const [types, setTypes] = useState<EventType[]>(allTypes);
   const [status, setStatus] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters =
+    (!equipmentId && machine ? 1 : 0) + (types.length !== allTypes.length ? 1 : 0) + (status ? 1 : 0);
   const query = useCalendar({
     ...range,
     equipmentId: equipmentId ?? machine ?? undefined,
@@ -113,14 +129,7 @@ function CalendarContent({
           ),
           allDay: true,
           extendedProps: { record: event },
-          color:
-            event.status === "OVERDUE"
-              ? "#b42318"
-              : event.type === "MAINTENANCE"
-                ? "#795000"
-                : event.type === "EXTENSION"
-                  ? "#7040a0"
-                  : "#1760a5",
+          color: eventColor(event),
         }))
       : [];
   const machineName = machines.data?.find((item) => item.id === equipmentId);
@@ -140,7 +149,7 @@ function CalendarContent({
               : "Rentas, fechas previstas y mantenimiento."}
           </Text>
           <Text size="xs" c="dimmed">
-            Fechas de Honduras · America/Tegucigalpa
+            Fechas en hora de Honduras.
           </Text>
         </Box>
         <Button
@@ -153,6 +162,20 @@ function CalendarContent({
       </Group>
       <Card withBorder>
         <Stack>
+          {mobile ? (
+            <Button
+              variant="default"
+              leftSection={<IconFilter size={18} />}
+              rightSection={<IconChevronDown size={16} style={{ transform: filtersOpen ? "rotate(180deg)" : undefined }} />}
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              justify="space-between"
+              fullWidth
+            >
+              {activeFilters ? `Filtros, ${activeFilters} activos` : "Filtros"}
+            </Button>
+          ) : null}
+          <Collapse expanded={!mobile || filtersOpen}>
           <SimpleGrid cols={{ base: 1, sm: equipmentId ? 2 : 3 }}>
             {!equipmentId ? (
               <Select
@@ -203,6 +226,7 @@ function CalendarContent({
               }}
             />
           </SimpleGrid>
+          </Collapse>
           {machines.isError ? (
             <Alert
               color="red"
@@ -246,10 +270,6 @@ function CalendarContent({
           ) : null}
           {!types.length ? (
             <Alert color="blue">Selecciona al menos un tipo de evento.</Alert>
-          ) : query.data && !query.isFetching && !events.length ? (
-            <Text role="status">
-              No hay eventos para estas fechas y filtros.
-            </Text>
           ) : null}
           <Box className={styles.calendar} aria-busy={query.isFetching}>
             <FullCalendar
@@ -260,6 +280,9 @@ function CalendarContent({
               initialDate={initialDate ?? todayInHonduras()}
               timeZone="UTC"
               now={today}
+              // Spanish dates come in lowercase ("diciembre de 2026"); these classes capitalize the first letter.
+              toolbarTitleClass={styles.title}
+              listDayHeaderInnerClass={styles.capitalized}
               headerToolbar={{
                 left: "prev,next,hondurasToday",
                 center: "title",
@@ -306,9 +329,10 @@ function CalendarContent({
       >
         {selected ? (
           <Stack>
-            <Text fw={600}>
-              {selected.equipmentCode} · {selected.equipmentName}
-            </Text>
+            <Group gap="sm" wrap="nowrap">
+              <EquipmentCode code={selected.equipmentCode} />
+              <Text fw={600}>{selected.equipmentName}</Text>
+            </Group>
             {selected.clientName ? (
               <Text>Cliente: {selected.clientName}</Text>
             ) : null}
@@ -350,7 +374,7 @@ function CalendarContent({
                 Motivo: {selected.reason}
               </Text>
             ) : null}
-            {selected.rentalId ? (
+            {selected.rentalId && canViewRentals ? (
               <Button component={Link} href={`/rentals/${selected.rentalId}`}>
                 Ver renta e historial
               </Button>

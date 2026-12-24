@@ -26,13 +26,13 @@ class ClientApiSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    void clientEndpointsAreDeniedWhenPublicAccessIsDisabled() throws Exception {
+    void clientEndpointsRequireLoginWhenPublicAccessIsDisabled() throws Exception {
         UUID id = UUID.randomUUID();
-        mockMvc.perform(get("/api/v1/clients")).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/v1/clients/{id}", id)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/clients")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/clients/{id}", id)).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/v1/clients").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/v1/clients/{id}", id).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

@@ -1,13 +1,14 @@
 app:
   environment: local
-  security:
-    public-equipment-api: true
-    public-clients-api: true
-    public-rentals-api: true
-    public-audit-api: true
-    public-reports-api: true
-    public-calendar-api: true
-    public-photos-api: true
+  auth:
+    # Local runs over plain HTTP; HTTPS-only cookies would never be sent back.
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    # Without SPRING_MAIL_HOST the reset link is printed in this console instead of emailed.
+    log-reset-links: true
+    bootstrap-admin:
+      phone: ${BOOTSTRAP_ADMIN_PHONE:9999-0000}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:admin@localhost}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:change-me-local-only}
   photos:
     endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
     public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT:http://localhost:9000}}

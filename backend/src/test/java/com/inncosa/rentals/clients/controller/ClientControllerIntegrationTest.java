@@ -57,7 +57,7 @@ class ClientControllerIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Ana Rivera"))
                 .andExpect(jsonPath("$.identityNumber").value("0801199000001"))
-                .andExpect(jsonPath("$.phone").value("+504 9999-0000"))
+                .andExpect(jsonPath("$.phone").value("9999-0000"))
                 .andExpect(jsonPath("$.address").value("Barrio El Centro"))
                 .andExpect(jsonPath("$.rtn").value("08011990000123"))
                 .andExpect(jsonPath("$.email").value("ana@example.com"))
@@ -145,7 +145,7 @@ class ClientControllerIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"name,120", "identityNumber,30", "phone,30", "address,500", "rtn,30", "email,254", "notes,2000"})
+    @CsvSource({"name,120", "identityNumber,30", "address,500", "rtn,30", "email,254", "notes,2000"})
     void validatesLengthsOnCreateAndUpdate(String field, int maximum) throws Exception {
         String id = createClient(validRequest());
         Map<String, String> request = validRequest();
@@ -154,6 +154,26 @@ class ClientControllerIntegrationTest extends AbstractPostgresIntegrationTest {
         request.put(field, field.equals("email") ? "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(61) : "X".repeat(maximum));
         createClient(request);
         updateClient(id, request);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"99990000", "9999-0000", "9999 0000", "+504 9999-0000", "(504) 9999-0000", "50499990000"})
+    void storesEveryAcceptedPhoneFormatAsEightDigits(String phone) throws Exception {
+        Map<String, String> request = validRequest();
+        request.put("phone", phone);
+        String id = createClient(request);
+        mockMvc.perform(get("/api/v1/clients/{id}", id)).andExpect(jsonPath("$.phone").value("9999-0000"));
+        assertThat(entityManager.createNativeQuery("select phone from clients where id = cast(:id as uuid)")
+                .setParameter("id", id).getSingleResult()).isEqualTo("99990000");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"9999", "9999-000", "9999-00000", "999900001", "+1 555 999 0000", "abcd-efgh", "5049999000"})
+    void rejectsPhonesThatAreNotEightDigits(String phone) throws Exception {
+        String id = createClient(validRequest());
+        Map<String, String> request = validRequest();
+        request.put("phone", phone);
+        assertInvalidCreateAndUpdate(id, request, "phone");
     }
 
     @Test
@@ -171,7 +191,7 @@ class ClientControllerIntegrationTest extends AbstractPostgresIntegrationTest {
                 "name", "Zulema Torres", "identityNumber", "0501198500002",
                 "phone", "2222-3333", "address", "Barrio La Granja", "rtn", "05011985000029"));
         String otherId = createClient(other);
-        for (String query : new String[] {" ANA ", "08011990", "9999-0000"}) {
+        for (String query : new String[] {" ANA ", "08011990", "9999-0000", "99990000"}) {
             mockMvc.perform(get("/api/v1/clients").param("search", query))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(1))

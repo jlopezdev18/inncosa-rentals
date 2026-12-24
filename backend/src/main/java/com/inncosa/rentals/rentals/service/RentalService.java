@@ -51,9 +51,11 @@ public class RentalService {
     public RentalResponse create(RentalRequest request) {
         Client client = getClient(request.clientId());
         Instant now = clock.instant();
-        Rental rental = Rental.create(client, now, CurrentActor.name());
-        rental.replaceDraft(client, buildItems(rental, request, now), now, CurrentActor.name());
-        rentals.save(rental);
+        Rental draft = Rental.create(client, now, CurrentActor.name());
+        draft.replaceDraft(client, buildItems(draft, request, now), now, CurrentActor.name());
+        // The id is assigned up front, so save() merges and returns the managed copy; keep using that one,
+        // because payments are added to the managed instance and the response must include them.
+        Rental rental = rentals.save(draft);
         audit.record(AuditAction.CREATE, AuditEntityType.RENTAL, rental.getId(), null, rental.getId(),
                 new AuditSnapshot(), BusinessAuditSnapshots.rental(rental));
         // Same transaction: an invalid payment rolls back the whole rental.
@@ -90,6 +92,11 @@ public class RentalService {
         rental.replaceDraft(client, items, now, CurrentActor.name());
         audit.record(AuditAction.UPDATE, AuditEntityType.RENTAL, id, null, id, previous, next);
         return mapper.toResponse(rental);
+    }
+
+    public AvailabilityCheckResponse checkAvailability(AvailabilityCheckRequest request) {
+        return new AvailabilityCheckResponse(availability.findConflicts(request.items().stream().map(item ->
+                new AvailabilityWindow(item.equipmentId(), item.startDate(), item.expectedReturnDate())).toList()));
     }
 
     @Transactional

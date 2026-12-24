@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useAuth } from '@/features/auth/auth-context';
 import { reportKeys } from '@/features/reports/queries';
 import { calendarKeys } from '@/features/calendar/queries';
 import { photosApi } from '@/features/photos/api';
@@ -32,6 +33,8 @@ type FormValues = {
 class EquipmentPhotoError extends Error {}
 
 export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
+  const { can } = useAuth();
+  const canEdit = can('EQUIPMENT_EDIT');
   const router = useRouter();
   const queryClient = useQueryClient();
   const [currentEquipment, setCurrentEquipment] = useState(equipment);
@@ -112,10 +115,13 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
     <Stack gap="lg" maw={860} mx="auto">
       <Box>
         <Button component={Link} href="/equipment" variant="subtle" size="xs" leftSection={<IconArrowLeft size={16} />} mb="md" disabled={mutation.isPending}>Volver a máquinas</Button>
-        <Title order={1} size="h2">{editing ? 'Editar máquina' : 'Nueva máquina'}</Title>
-        <Text c="dimmed">{editing ? 'Actualiza los datos del equipo.' : 'Registra un equipo en el inventario de la ferretería.'}</Text>
+        <Title order={1} size="h2">{!canEdit ? 'Estado de la máquina' : editing ? 'Editar máquina' : 'Nueva máquina'}</Title>
+        <Text c="dimmed">
+          {!canEdit ? `${currentEquipment?.code ?? ''} ${currentEquipment?.name ?? ''}`.trim()
+            : editing ? 'Actualiza los datos del equipo.' : 'Registra un equipo en el inventario de la ferretería.'}
+        </Text>
       </Box>
-      <Card withBorder padding="lg">
+      {canEdit ? <Card withBorder padding="lg">
         <form onSubmit={form.onSubmit(submit)} noValidate>
           <Stack gap="lg">
             {currentEquipment ? (
@@ -159,8 +165,8 @@ export function EquipmentForm({ equipment }: { equipment?: Equipment }) {
             </Group>
           </Stack>
         </form>
-      </Card>
-      {currentEquipment ? <EquipmentStatusControl equipment={currentEquipment} onChange={setCurrentEquipment} /> : null}
+      </Card> : null}
+      {currentEquipment && can('EQUIPMENT_STATUS') ? <EquipmentStatusControl equipment={currentEquipment} onChange={setCurrentEquipment} /> : null}
     </Stack>
   );
 }

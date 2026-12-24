@@ -19,6 +19,7 @@ import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/auth-context";
 import { reportKeys } from "@/features/reports/queries";
 import { ConflictCalendarLinks } from "@/features/calendar/conflict-calendar-links";
 import { rentalsApi, RentalApiError } from "./api";
@@ -40,6 +41,7 @@ export function RentalExtensions({
   rentalStatus: RentalStatus;
   item: RentalItem;
 }) {
+  const { can } = useAuth();
   const [opened, { open, close }] = useDisclosure();
   const queryClient = useQueryClient();
   const requestRef = useRef<{ payload: string; requestId: string } | null>(
@@ -105,7 +107,7 @@ export function RentalExtensions({
         <Title order={3} size="h5">
           Extensiones
         </Title>
-        {eligible ? (
+        {eligible && can("RENTALS_EDIT") ? (
           <Button
             variant="light"
             size="xs"

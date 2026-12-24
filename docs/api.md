@@ -5,6 +5,34 @@ Documento de diseno de la API.
 Estado: se documentan los endpoints reales de maquinas, clientes, rentas, disponibilidad,
 pagos, extensiones, reportes basicos (MVP-016) y fotografias privadas (MVP-015).
 
+## Autenticación, usuarios y permisos (decisiones 0007 y 0008)
+
+Todas las rutas `/api/v1/**` necesitan sesión, salvo `health` y las de login y recuperación.
+Sin sesión responden `401`; sin permiso, `403`. Ambas con el mismo JSON de error del resto de la API.
+Cada ruta exige un permiso (`CLIENTS_VIEW`, `RENTALS_CREATE`, …, ver decisión 0008). `SUPERADMIN` los tiene
+todos, `ADMIN` todos menos `PAYMENTS_VOID`, y `USER` los que le dio un administrador.
+
+| Método y ruta | Acceso | Qué hace |
+| --- | --- | --- |
+| `POST /api/v1/auth/login` `{phone, password}` | público | Abre sesión y devuelve el usuario; deja la cookie `inncosa_session`. |
+| `POST /api/v1/auth/logout` | público | Cierra la sesión de esa cookie y la borra. `204`. |
+| `GET /api/v1/auth/me` | sesión | Usuario actual: `id, name, phone, email, role, permissions, mustChangePassword`. |
+| `POST /api/v1/auth/password` `{currentPassword, newPassword}` | sesión | Cambia la contraseña y cierra las demás sesiones. |
+| `POST /api/v1/auth/password-reset` `{phone}` | público | Envía el enlace si el usuario tiene correo. Siempre `202`. |
+| `POST /api/v1/auth/password-reset/confirm` `{token, newPassword}` | público | Fija la contraseña nueva con el enlace. `204`. |
+| `GET /api/v1/users` | SUPERADMIN, ADMIN | Lista usuarios, cada uno con sus `permissions`. |
+| `GET /api/v1/users/{id}` | SUPERADMIN, ADMIN | Un usuario. |
+| `POST /api/v1/users` `{name, phone, email, role, permissions}` | SUPERADMIN, ADMIN | Crea el usuario y devuelve `{user, temporaryPassword}`. |
+| `PUT /api/v1/users/{id}` `{name, phone, email, role, permissions}` | SUPERADMIN, ADMIN | Edita datos, rol y permisos. |
+| `POST /api/v1/users/{id}/deactivate` y `/activate` | SUPERADMIN, ADMIN | Desactiva (cierra sus sesiones) o reactiva. |
+| `POST /api/v1/users/{id}/reset-password` | SUPERADMIN, ADMIN | Nueva contraseña temporal; cierra sus sesiones. |
+
+Un `ADMIN` solo gestiona usuarios `USER`; con un administrador responde `403`. `permissions` solo se guarda
+para `USER` y nunca incluye `PAYMENTS_VOID`, que es exclusivo de `SUPERADMIN`.
+`POST /api/v1/rentals/{rentalId}/payments/{paymentId}/void` es solo para `SUPERADMIN`.
+Con contraseña temporal solo responden `auth/me`, `auth/password` y `auth/logout`; el resto da `403`.
+El celular se acepta como `99990000`, `9999-0000` o `+504 9999-0000` y se devuelve como `9999-0000`.
+
 ## Endpoints actuales
 
 ### `GET /api/v1/health`
@@ -115,7 +143,7 @@ Request (tambien usado en `PUT`):
 {
   "name": "Ana Rivera",
   "identityNumber": "0801199000001",
-  "phone": "+504 9999-0000",
+  "phone": "9999-0000",
   "address": "Barrio El Centro",
   "rtn": "08011990000123",
   "email": "ana@example.com",
@@ -124,7 +152,8 @@ Request (tambien usado en `PUT`):
 ```
 
 - `name`, `identityNumber` y `phone` son obligatorios; no aceptan valores vacios ni solo espacios.
-- Limites: nombre 120, identidad/telefono/RTN 30, direccion 500, correo 254 y notas 2000 caracteres.
+- `phone` debe tener 8 digitos (Honduras). Acepta `99990000`, `9999-0000` o `+504 9999-0000`; se guarda como `99990000` y la respuesta lo devuelve como `9999-0000`. La busqueda encuentra el telefono con o sin guion.
+- Limites: nombre 120, identidad/RTN 30, direccion 500, correo 254 y notas 2000 caracteres.
 - `address`, `rtn`, `email` y `notes` son opcionales; omitirlos, enviarlos como `null` o vacios los guarda como `null`.
 - Se quitan espacios exteriores antes de validar y guardar. Si se proporciona correo, debe tener formato valido.
 - Identidad y RTN son texto para conservar ceros iniciales y separadores; no se exige un formato nacional ni unicidad en MVP-008.
@@ -214,6 +243,24 @@ Reemplaza cliente e items de un borrador con las mismas validaciones de creacion
 Conserva UUID y metadatos de creacion del encabezado; los items reemplazados reciben nuevos UUID y metadatos.
 Una reserva devuelve `409 Conflict` y conserva el acuerdo. Las operaciones son transaccionales:
 un request invalido no elimina ni modifica los items originales.
+
+### `POST /api/v1/rentals/availability`
+
+Consulta, sin reservar nada, con que chocarian unas maquinas y fechas si se confirmaran. Usa la misma regla que `confirm`; la confirmacion vuelve a validar, porque la respuesta puede quedar desactualizada.
+
+Request:
+
+```json
+{ "items": [{ "equipmentId": "uuid", "startDate": "2026-10-05", "expectedReturnDate": "2026-10-07" }] }
+```
+
+Response `200 OK` (`conflicts` vacio significa que se puede reservar):
+
+```json
+{ "conflicts": [{ "equipmentId": "uuid", "equipmentCode": "EQ-0001", "source": "RENTAL", "referenceId": "uuid", "rentalItemId": "uuid", "startDate": "2026-10-03", "endDate": "2026-10-05" }] }
+```
+
+Devuelve `400` si una devolucion es anterior a su inicio o no hay items, y `404` si una maquina no existe.
 
 ### `POST /api/v1/rentals/{id}/confirm`
 
@@ -522,10 +569,8 @@ independientemente de las paginas elegidas.
 
 ### Acceso y limitacion actual
 
-`app.security.public-reports-api` es `false` por defecto y en AWS, y `true` en perfiles
-`local` y `test`. Cuando esta habilitada solo permite `GET`; otras operaciones se rechazan
-con `403`. Deshabilitada, todos los reportes devuelven `403`.
-Cognito/JWT y permisos por rol corresponden a MVP-017.
+Los reportes necesitan el permiso `REPORTS_VIEW`. `app.security.public-reports-api`
+abre los `GET` sin sesión y solo se usa en el perfil `test`.
 
 La pantalla `/reports` ofrece pestanas de Maquinas, Rentas por cliente y Finanzas,
 filtros, conteos/totales HNL, paginacion y actualizacion manual. Pagos e ingresos abren

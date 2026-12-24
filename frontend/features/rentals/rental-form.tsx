@@ -7,14 +7,21 @@ import { IconAlertCircle, IconArrowLeft, IconCheck, IconPlus, IconTrash } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useCallback, useState, type FormEvent } from 'react';
+import { useAuth } from '@/features/auth/auth-context';
+import { calendarKeys } from '@/features/calendar/queries';
+import { photosApi } from '@/features/photos/api';
+import { DeliveryPhotoField, type DeliveryPhotoState } from '@/features/photos/delivery-photo-field';
+import type { PreparedPhoto } from '@/features/photos/types';
 import { reportKeys } from '@/features/reports/queries';
 import { useClientList } from '@/features/clients/queries';
 import { useEquipmentList } from '@/features/equipment/queries';
 import { rentalsApi } from './api';
-import { rentalKeys } from './queries';
+import { AvailabilityConflicts } from './availability-conflicts';
+import { rentalKeys, useRentalAvailability } from './queries';
 import {
   formatMoney, paymentMethods, quantityFor, todayInHonduras,
-  type PaymentMethod, type Rental, type RentalRequest,
+  type AvailabilityWindow, type PaymentMethod, type Rental, type RentalRequest,
 } from './types';
 
 /** New rentals are counted in days between start and return; the value is the agreed total. */
@@ -30,6 +37,11 @@ function blankItem(key: string): DraftItem {
 function blankPayment(key: string): DraftPayment {
   return { key, paymentMethod: 'CASH', amount: '', reference: '' };
 }
+/** Reserve saves and confirms in one go; a draft is only saved, for when something is still missing. */
+type Intent = 'draft' | 'reserve';
+type ItemPhoto = { equipmentId: string; photo: PreparedPhoto };
+type Submission = { request: RentalRequest; intent: Intent; photos: ItemPhoto[] };
+type Outcome = { saved: Rental; reserveError?: Error; failedPhotos: number };
 const money = (value: number | string) => /^\d+(\.\d{1,2})?$/.test(String(value)) ? Number(value) : 0;
 const rentalTotal = (values: Values) => values.items.reduce((sum, item) => sum + money(item.agreedPrice), 0);
 const paymentsTotal = (values: Values) => values.payments.reduce((sum, payment) => sum + money(payment.amount), 0);
@@ -45,6 +57,7 @@ function HintLabel({ label, hint, required }: { label: string; hint?: string; re
 
 
 export function RentalForm({ rental }: { rental?: Rental }) {
+  const { can } = useAuth();
   const clients = useClientList('');
   const equipment = useEquipmentList();
   const router = useRouter();
@@ -79,19 +92,51 @@ export function RentalForm({ rental }: { rental?: Rental }) {
       },
     },
   });
+  const [photos, setPhotos] = useState<Record<string, DeliveryPhotoState>>({});
+  const photoChanged = useCallback((key: string, state: DeliveryPhotoState) => setPhotos(current => ({ ...current, [key]: state })), []);
   const mutation = useMutation({
-    mutationFn: (values: RentalRequest) => rental ? rentalsApi.update(rental.id, values) : rentalsApi.create(values),
-    onSuccess: async saved => {
+    mutationFn: async ({ request, intent, photos }: Submission): Promise<Outcome> => {
+      const saved = rental ? await rentalsApi.update(rental.id, request) : await rentalsApi.create(request);
+      if (intent === 'draft') return { saved, failedPhotos: 0 };
+      let reserved: Rental;
+      try {
+        reserved = await rentalsApi.confirm(saved.id);
+      } catch (error) {
+        // The rental exists now; it stays as a draft so a retry never creates a second one.
+        return { saved, reserveError: error instanceof Error ? error : new Error(String(error)), failedPhotos: 0 };
+      }
+      const uploads = await Promise.allSettled(photos.map(({ equipmentId, photo }) => {
+        const item = reserved.items.find(candidate => candidate.equipmentId === equipmentId);
+        if (!item) return Promise.reject(new Error('Máquina no encontrada en la renta.'));
+        return photosApi.upload({ kind: 'rentalItem', rentalId: reserved.id, rentalItemId: item.id, photoType: 'DELIVERY' }, photo);
+      }));
+      return { saved: reserved, failedPhotos: uploads.filter(upload => upload.status === 'rejected').length };
+    },
+    onSuccess: async ({ saved, reserveError, failedPhotos }, { intent, photos }) => {
       queryClient.setQueryData(rentalKeys.detail(saved.id), saved);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: 'none' }),
         queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+        queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
       ]);
-      notifications.show({
-        title: 'Borrador guardado',
-        message: saved.payments.length > 0 ? `${saved.clientName} · ${saved.payments.length} pago(s) registrado(s)` : saved.clientName,
-        color: 'green', icon: <IconCheck size={18} />,
-      });
+      const paid = saved.payments.length > 0 ? ` · ${saved.payments.length} pago(s) registrado(s)` : '';
+      if (intent === 'draft') {
+        notifications.show({
+          title: 'Borrador guardado', color: 'green', icon: <IconCheck size={18} />,
+          message: `${saved.clientName}${paid}${photos.length ? '. Las fotos se agregan al reservar.' : ''}`,
+        });
+      } else if (reserveError) {
+        notifications.show({
+          title: 'Quedó como borrador', color: 'orange', autoClose: false,
+          message: `No se pudo reservar: ${reserveError.message.replace(/\.?$/, '.')} Revisa las fechas y vuelve a tocar Confirmar reserva.`,
+        });
+      } else {
+        notifications.show({ title: 'Renta reservada', message: `${saved.clientName}${paid}`, color: 'green', icon: <IconCheck size={18} /> });
+        if (failedPhotos > 0) notifications.show({
+          title: 'Faltan fotografías', color: 'orange', autoClose: false,
+          message: `${failedPhotos} foto(s) no se subieron. Agrégalas desde cada máquina en el detalle.`,
+        });
+      }
       router.push(`/rentals/${saved.id}`);
     },
     onError: error => notifications.show({ title: 'No pudimos guardar la renta', message: error.message, color: 'red' }),
@@ -103,11 +148,27 @@ export function RentalForm({ rental }: { rental?: Rental }) {
   const received = form.values.payments.filter(p => p.paymentMethod !== 'CREDIT').reduce((sum, p) => sum + money(p.amount), 0);
   const credit = form.values.payments.filter(p => p.paymentMethod === 'CREDIT').reduce((sum, p) => sum + money(p.amount), 0);
 
-  function submit(values: Values) {
-    if (mutation.isPending || values.items.length === 0) return;
+  const preparingPhoto = form.values.items.some(item => photos[item.key]?.preparing);
+  const windows: AvailabilityWindow[] = form.values.items
+    .filter(item => item.equipmentId && item.startDate && item.expectedReturnDate && item.startDate <= item.expectedReturnDate)
+    .map(item => ({ equipmentId: item.equipmentId, startDate: item.startDate, expectedReturnDate: item.expectedReturnDate }));
+  const availability = useRentalAvailability(windows);
+  const conflicts = availability.data ?? [];
+  const occupied = conflicts.length > 0;
+  const blocked = loading || Boolean(lookupError) || !clients.data?.length || !equipment.data?.length || preparingPhoto;
+  const pendingIntent = mutation.isPending ? mutation.variables.intent : null;
+
+  function submit(values: Values, event?: FormEvent<HTMLFormElement>) {
+    if (mutation.isPending || preparingPhoto || values.items.length === 0) return;
     mutation.reset();
     const paymentDate = todayInHonduras();
-    mutation.mutate({
+    const itemPhotos = values.items.flatMap(item => {
+      const photo = photos[item.key]?.prepared;
+      return photo ? [{ equipmentId: item.equipmentId, photo }] : [];
+    });
+    const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter;
+    const intent: Intent = submitter?.dataset.intent === 'draft' ? 'draft' : 'reserve';
+    mutation.mutate({ intent, photos: itemPhotos, request: {
       clientId: values.clientId,
       items: values.items.map(item => ({
         equipmentId: item.equipmentId, pricingType: 'DAILY' as const, agreedPrice: Number(item.agreedPrice),
@@ -120,7 +181,7 @@ export function RentalForm({ rental }: { rental?: Rental }) {
           reference: payment.reference.trim(), paymentDate, notes: '',
         })),
       }),
-    });
+    } });
   }
 
   return <Stack gap="lg" maw={1000} mx="auto">
@@ -131,8 +192,8 @@ export function RentalForm({ rental }: { rental?: Rental }) {
     {lookupError ? <Alert color="red" title="No pudimos cargar clientes o máquinas" icon={<IconAlertCircle size={18} />} role="alert">
       <Stack><Text size="sm">{lookupError.message}</Text><Button onClick={() => { void clients.refetch(); void equipment.refetch(); }}>Reintentar</Button></Stack>
     </Alert> : loading ? <Text role="status">Cargando clientes y máquinas…</Text> : null}
-    {!loading && !lookupError && clients.data?.length === 0 ? <Alert title="Necesitas un cliente" color="blue"><Button component={Link} href="/clients/new">Registrar cliente</Button></Alert> : null}
-    {!loading && !lookupError && equipment.data?.length === 0 ? <Alert title="Necesitas una máquina" color="blue"><Button component={Link} href="/equipment/new">Registrar máquina</Button></Alert> : null}
+    {!loading && !lookupError && clients.data?.length === 0 ? <Alert title="Necesitas un cliente" color="blue">{can('CLIENTS_CREATE') ? <Button component={Link} href="/clients/new">Registrar cliente</Button> : 'Pide a un administrador que registre el cliente.'}</Alert> : null}
+    {!loading && !lookupError && equipment.data?.length === 0 ? <Alert title="Necesitas una máquina" color="blue">{can('EQUIPMENT_EDIT') ? <Button component={Link} href="/equipment/new">Registrar máquina</Button> : 'Pide a un administrador que registre la máquina.'}</Alert> : null}
     <form onSubmit={form.onSubmit(submit)} noValidate>
       <Stack gap="lg">
         {mutation.isError ? <Alert color="red" title="No se guardaron los cambios" icon={<IconAlertCircle size={18} />} role="alert">{mutation.error.message}</Alert> : null}
@@ -163,6 +224,8 @@ export function RentalForm({ rental }: { rental?: Rental }) {
                   <NumberInput label={`Valor de la renta ${index + 1} (L)`} withAsterisk placeholder="0.00" decimalScale={2} allowNegative={false}
                     thousandSeparator="," {...form.getInputProps(`items.${index}.agreedPrice`)} />
                 </SimpleGrid>
+                <AvailabilityConflicts conflicts={conflicts.filter(conflict => conflict.equipmentId === item.equipmentId)} />
+                <DeliveryPhotoField label={`Foto de entrega ${index + 1}`} onChange={state => photoChanged(item.key, state)} />
               </Stack>
             </Card>)}
             <Button variant="light" leftSection={<IconPlus size={18} />} disabled={form.values.items.length >= 100} onClick={() => form.insertListItem('items', blankItem(crypto.randomUUID()))}>Agregar máquina</Button>
@@ -207,9 +270,15 @@ export function RentalForm({ rental }: { rental?: Rental }) {
             </Card>}
           </Stack>
         </Box>
+        {occupied ? <Text size="sm" c="orange.8" ta="right" role="status">
+          No se puede reservar: hay máquinas ocupadas en esas fechas. Cambia las fechas o la máquina, o guarda como borrador.
+        </Text> : null}
         <Group justify="flex-end">
           <Button component={Link} href={rental ? `/rentals/${rental.id}` : '/rentals'} variant="default" disabled={mutation.isPending}>Cancelar</Button>
-          <Button type="submit" loading={mutation.isPending} disabled={loading || Boolean(lookupError) || !clients.data?.length || !equipment.data?.length}>Guardar borrador</Button>
+          <Button type="submit" variant="light" data-intent="draft"
+            loading={pendingIntent === 'draft'} disabled={blocked || pendingIntent === 'reserve'}>Guardar borrador</Button>
+          <Button type="submit" data-intent="reserve"
+            loading={pendingIntent === 'reserve'} disabled={blocked || occupied || pendingIntent === 'draft'}>Reservar</Button>
         </Group>
       </Stack>
     </form>

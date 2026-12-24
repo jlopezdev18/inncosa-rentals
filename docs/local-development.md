@@ -149,3 +149,19 @@ cd backend
 
 Desde `frontend`: `npm run test:photos`, `npm run test:pwa`, `npm run typecheck`,
 `npm run lint` y `npm run build`. Las pruebas de integracion requieren Docker activo.
+
+## Iniciar sesión en local
+
+Al arrancar el backend con la base vacía se crea el primer administrador:
+
+- Celular: `9999-0000`
+- Contraseña temporal: `change-me-local-only` (la app pide cambiarla al entrar)
+
+Se pueden cambiar con `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD`
+antes del primer arranque. Después, los demás usuarios se crean desde **Usuarios** en la app.
+
+"Olvidé mi contraseña" no envía correos en local: el enlace aparece en la consola del backend
+(`Enlace para restablecer la contraseña de ...`). Para probar el envío real, define las variables
+`SPRING_MAIL_*` descritas en `deployment.md`.
+
+La cookie de sesión no lleva `Secure` en local (`AUTH_COOKIE_SECURE=false`) porque se usa HTTP.

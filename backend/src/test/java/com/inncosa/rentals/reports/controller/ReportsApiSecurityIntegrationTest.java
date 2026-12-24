@@ -21,14 +21,14 @@ class ReportsApiSecurityIntegrationTest extends AbstractPostgresIntegrationTest 
     @Autowired MockMvc mvc;
 
     @Test
-    void everyReportIsDeniedWhenPublicAccessIsDisabled() throws Exception {
-        mvc.perform(get("/api/v1/reports/equipment?category=AVAILABLE")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/reports/rentals-by-client?clientId=" + UUID.randomUUID())).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/reports/received-payments?from=2026-10-01&to=2026-10-03")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/reports/pending-balances")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/reports/income?from=2026-10-01&to=2026-10-03")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/reports/equipment")).andExpect(status().isForbidden());
-        mvc.perform(put("/api/v1/reports/income")).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/v1/reports/pending-balances")).andExpect(status().isForbidden());
+    void everyReportRequiresLoginWhenPublicAccessIsDisabled() throws Exception {
+        mvc.perform(get("/api/v1/reports/equipment?category=AVAILABLE")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/reports/rentals-by-client?clientId=" + UUID.randomUUID())).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/reports/received-payments?from=2026-10-01&to=2026-10-03")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/reports/pending-balances")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/reports/income?from=2026-10-01&to=2026-10-03")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/reports/equipment")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/reports/income")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/reports/pending-balances")).andExpect(status().isUnauthorized());
     }
 }

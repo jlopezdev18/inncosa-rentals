@@ -1,0 +1,92 @@
+.chips {
+  padding-bottom: 2px;
+}
+
+.emptyBox {
+  align-items: center;
+  background: #fff;
+  border: 1px dashed var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xl) var(--mantine-spacing-md);
+  text-align: center;
+}
+
+.tableBox {
+  background: #fff;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+/* The client link covers the whole row, so any part of it opens the rental. */
+.row {
+  cursor: pointer;
+  position: relative;
+}
+
+.rowLink {
+  font-weight: 700;
+}
+
+.rowLink::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:focus-within {
+  outline: 2px solid var(--mantine-color-inncosa-7);
+  outline-offset: -2px;
+}
+
+.row.overdue td:first-child {
+  box-shadow: inset 4px 0 0 var(--mantine-color-red-6);
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--mantine-radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.card:active {
+  background: var(--mantine-color-gray-0);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--mantine-color-inncosa-7);
+  outline-offset: 2px;
+}
+
+.card.overdue {
+  border-left: 4px solid var(--mantine-color-red-6);
+}
+
+.cardMoney {
+  border-top: 1px solid var(--app-hairline);
+  padding-top: 10px;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.mobile {
+  display: none;
+}
+
+@media (max-width: 47.99em) {
+  .desktop { display: none; }
+  .mobile { display: flex; }
+}

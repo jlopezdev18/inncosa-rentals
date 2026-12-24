@@ -44,3 +44,6 @@ coverage/
 # AWS and SAM generated artifacts
 .aws-sam/
 samconfig.toml
+
+# Superdesign scratch
+.superdesign/tmp/

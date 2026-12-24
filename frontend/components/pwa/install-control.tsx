@@ -29,7 +29,8 @@ function getIOS() {
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-export function InstallControl() {
+/** onBrand: placed on the burgundy side navigation, so the button turns white. */
+export function InstallControl({ onBrand = false }: Readonly<{ onBrand?: boolean }>) {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [prompting, setPrompting] = useState(false);
@@ -77,15 +78,15 @@ export function InstallControl() {
     <>
       <Stack gap="xs">
         {installPrompt || prompting ? (
-          <Button fullWidth leftSection={<IconDownload size={18} />} loading={prompting} onClick={() => void install()}>
+          <Button fullWidth variant={onBrand ? 'white' : 'filled'} leftSection={<IconDownload size={18} />} loading={prompting} onClick={() => void install()}>
             Instalar app
           </Button>
         ) : (
-          <Button fullWidth leftSection={<IconHelpCircle size={18} />} onClick={openHelp}>
+          <Button fullWidth variant={onBrand ? 'white' : 'light'} leftSection={<IconHelpCircle size={18} />} onClick={openHelp}>
             Cómo instalar la app
           </Button>
         )}
-        <Text size="xs" c="white" ta="center">Accede a Inncosa desde tu pantalla de inicio.</Text>
+        <Text size="xs" c={onBrand ? 'white' : 'dimmed'} ta="center">Accede a Inncosa desde tu pantalla de inicio.</Text>
       </Stack>
       <Modal opened={helpOpened} onClose={closeHelp} title="Instalar Inncosa Rentas" centered>
         <Stack gap="md">

@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aprobada.
+Reemplazada por la decisión 0007 (autenticación propia con celular y contraseña).
 
 ## Contexto
 

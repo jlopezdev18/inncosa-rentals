@@ -51,7 +51,7 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
     void seed() throws Exception {
         // TRUNCATE is confined to this suite's disposable Testcontainers database; cascade clears payments.
         jdbc.execute("truncate table audit_logs, clients, equipment, rentals, rental_items cascade");
-        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999")).get("id").asText());
+        client = UUID.fromString(create("/api/v1/clients", Map.of("name", "Ana", "identityNumber", "001", "phone", "9999-0000")).get("id").asText());
         first = machine("Taladro");
         second = machine("Mezcladora");
     }
@@ -200,7 +200,12 @@ class RentalControllerIntegrationTest extends AbstractPostgresIntegrationTest {
         Map<String, Object> body = request(); // subtotal 1270.35
         body.put("payments", List.of(
                 payment("300.00", "CASH"), payment("200.00", "PAYMENT_LINK"), payment("770.35", "CREDIT")));
-        UUID id = UUID.fromString(create("/api/v1/rentals", body).get("id").asText());
+        JsonNode created = create("/api/v1/rentals", body);
+        // The create response itself must carry the payments: the UI shows it without refetching.
+        assertThat(created.get("payments")).hasSize(3);
+        assertThat(created.get("totalPaid").decimalValue()).isEqualByComparingTo("500.00");
+        assertThat(created.get("pendingBalance").decimalValue()).isEqualByComparingTo("770.35");
+        UUID id = UUID.fromString(created.get("id").asText());
         mvc.perform(get("/api/v1/rentals/{id}", id))
                 .andExpect(jsonPath("$.payments.length()").value(3))
                 .andExpect(jsonPath("$.totalPaid").value(500.00))
