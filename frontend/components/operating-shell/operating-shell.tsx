@@ -5,7 +5,7 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
-  IconCalendarWeek, IconChartBar, IconLock, IconDots, IconHome, IconKey, IconLogout, IconPlus, IconTools, IconTruckDelivery,
+  IconBell, IconCalendarWeek, IconChartBar, IconLock, IconDots, IconHome, IconKey, IconLogout, IconPlus, IconTools, IconTruckDelivery,
   IconUserShield, IconUsers,
   type Icon,
 } from '@tabler/icons-react';
@@ -18,6 +18,7 @@ import { InstallControl } from '@/components/pwa/install-control';
 import { accessFor, isAllowed } from '@/features/auth/access';
 import { useAuth, useCurrentUser } from '@/features/auth/auth-context';
 import { roleLabels } from '@/features/auth/types';
+import { PushSync } from '@/features/notifications/push-sync';
 
 import styles from './operating-shell.module.css';
 
@@ -56,6 +57,7 @@ function UserMenu() {
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{user.name} · {user.phone}</Menu.Label>
+        <Menu.Item component={Link} href="/notifications" leftSection={<IconBell size={16} />}>Notificaciones</Menu.Item>
         <Menu.Item component={Link} href="/change-password" leftSection={<IconKey size={16} />}>Cambiar contraseña</Menu.Item>
         <Menu.Divider />
         <Menu.Item leftSection={<IconLogout size={16} />} onClick={() => void logout()}>Cerrar sesión</Menu.Item>
@@ -144,6 +146,7 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
       </AppShell.Navbar>
 
       <AppShell.Main className={styles.main}>
+        <PushSync />
         <Box className={styles.content}>
           <ConnectionNotice />
           {allowed(pathname) ? children : <NoAccess />}
@@ -183,6 +186,11 @@ export function OperatingShell({ children }: { children: React.ReactNode }) {
         </Stack>
         <Divider my="sm" />
         <Stack gap={4}>
+          <Link href="/notifications" onClick={closeMore} className={styles.sheetLink}
+            aria-current={pathname === '/notifications' ? 'page' : undefined}>
+            <IconBell size={22} stroke={1.8} aria-hidden />
+            <Text component="span" fw={600}>Notificaciones</Text>
+          </Link>
           <Link href="/change-password" onClick={closeMore} className={styles.sheetLink}
             aria-current={pathname === '/change-password' ? 'page' : undefined}>
             <IconKey size={22} stroke={1.8} aria-hidden />

@@ -165,3 +165,36 @@ antes del primer arranque. Después, los demás usuarios se crean desde **Usuari
 `SPRING_MAIL_*` descritas en `deployment.md`.
 
 La cookie de sesión no lleva `Secure` en local (`AUTH_COOKIE_SECURE=false`) porque se usa HTTP.
+
+## Notificaciones push en local (MVP-019)
+
+Push queda apagado hasta definir las llaves VAPID. Para generarlas, desde `backend`:
+
+```bash
+./mvnw -q compile
+java -cp target/classes com.inncosa.rentals.notifications.push.Vapid
+```
+
+En Windows PowerShell (5.1 no admite `&&`, así que van en dos líneas):
+
+```powershell
+.\mvnw.cmd -q compile
+java -cp target/classes com.inncosa.rentals.notifications.push.Vapid
+```
+
+Copia las dos líneas que imprime (`PUSH_VAPID_PUBLIC_KEY=...` y `PUSH_VAPID_PRIVATE_KEY=...`) al entorno del
+backend y reinícialo. Usa siempre las mismas: si cambian, hay que volver a activar las notificaciones en cada
+navegador.
+
+Para probar:
+
+1. Abre la app en `http://localhost:3000` (localhost cuenta como conexión segura) con Chrome, Edge o Firefox.
+2. Menú de la cuenta → **Notificaciones** → **Activar en este dispositivo** y acepta el permiso.
+3. **Enviar notificación de prueba**. Debe aparecer aunque la pestaña esté en segundo plano.
+4. Los recordatorios de devolución salen cada hora de 7:00 a 20:00. Para probarlos sin esperar, crea una renta
+   confirmada que vuelva hoy y usa `PUSH_REMINDERS_CRON="0 * * * * *"` (cada minuto) mientras pruebas.
+5. Revocar: bloquea el permiso desde el candado de la barra de direcciones. Al volver a la app se desactivan
+   en ese navegador, y la pantalla **Notificaciones** explica cómo volver a permitirlas.
+
+En `npm run dev` el service worker no se registra al cargar; se registra la primera vez que activas las
+notificaciones.

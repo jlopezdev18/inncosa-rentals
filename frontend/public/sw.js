@@ -60,3 +60,71 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
+
+// Push notifications. The backend sends { title, body, url, tag } (see PushMessage.java).
+const NOTIFICATION_ICON = '/icons/icon-192.png';
+const SUBSCRIPTION_URL = '/api/v1/notifications/push/subscription';
+
+/** Only a path inside this app may be opened from a notification. */
+function appPath(value) {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
+    ? value : '/';
+}
+
+const text = (value) => (typeof value === 'string' ? value : '');
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const options = {
+    body: text(data?.body),
+    icon: NOTIFICATION_ICON,
+    badge: NOTIFICATION_ICON,
+    lang: 'es',
+    data: { url: appPath(data?.url) },
+  };
+  if (text(data?.tag)) options.tag = data.tag;
+  // Browsers require every push to show a notification, so one always appears.
+  event.waitUntil(self.registration.showNotification(text(data?.title) || 'Inncosa Rentas', options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(appPath(event.notification.data?.url), self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.filter((client) => new URL(client.url).origin === self.location.origin);
+    const exact = open.find((client) => client.url === target);
+    if (exact) return exact.focus();
+    for (const client of open) {
+      try {
+        const navigated = await client.navigate(target);
+        if (navigated) return navigated.focus();
+      } catch {
+        // Not controlled by this worker yet; try the next window or open a new one.
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
+});
+
+// The browser replaced the subscription (expired or rotated keys): subscribe again with the same server
+// key and tell the backend. The session cookie goes along because the request is same-origin.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const applicationServerKey = event.oldSubscription?.options?.applicationServerKey;
+    if (!applicationServerKey) return;
+    const subscription = event.newSubscription
+      ?? await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+    await fetch(SUBSCRIPTION_URL, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(subscription.toJSON()),
+    });
+  })());
+});
