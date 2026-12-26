@@ -97,6 +97,10 @@ export type Rental = Metadata & {
   financialStatus: FinancialStatus;
   payments: Payment[];
   items: RentalItem[];
+  /** Set together once a draft or reservation is cancelled. */
+  cancelledAt: string | null;
+  cancelledBy: string | null;
+  cancellationReason: string | null;
 };
 export const pricingTypes: Record<PricingType, string> = {
   DAILY: "Diaria",

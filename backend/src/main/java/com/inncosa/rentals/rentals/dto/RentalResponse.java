@@ -14,7 +14,8 @@ public record RentalResponse(UUID id, UUID clientId, String clientName, RentalSt
         String currency, BigDecimal subtotal, BigDecimal rentalSubtotal, BigDecimal extensionTotal,
         BigDecimal additionalCharges, BigDecimal grandTotal, BigDecimal totalPaid, BigDecimal pendingBalance,
         FinancialStatus financialStatus, List<PaymentResponse> payments, List<Item> items,
-        Instant createdAt, String createdBy, Instant updatedAt, String updatedBy) {
+        Instant createdAt, String createdBy, Instant updatedAt, String updatedBy,
+        Instant cancelledAt, String cancelledBy, String cancellationReason) {
     public record Item(UUID id, UUID equipmentId, String equipmentCode, String equipmentName,
             PricingType pricingType, BigDecimal unitPrice, int quantity, BigDecimal agreedPrice,
             LocalDate startDate, LocalDate expectedReturnDate, LocalDate actualReturnDate, RentalStatus status,

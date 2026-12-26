@@ -13,9 +13,9 @@ debe agregar clientes, crear rentas y ver el calendario de las máquinas. Con do
   - `SUPERADMIN`: todo, incluido gestionar administradores y anular pagos.
   - `ADMIN`: todo menos anular pagos. Crea y edita usuarios `USER` y elige sus permisos.
   - `USER`: solo los permisos que le dio un administrador.
-- 14 permisos (`Permission` en el backend, `permissions.ts` en el frontend):
+- 15 permisos (`Permission` en el backend, `permissions.ts` en el frontend):
   `CLIENTS_VIEW`, `CLIENTS_CREATE`, `CLIENTS_EDIT`, `RENTALS_VIEW`, `RENTALS_CREATE`, `RENTALS_EDIT`,
-  `PAYMENTS_REGISTER`, `PAYMENTS_VOID`, `CALENDAR_VIEW`, `EQUIPMENT_VIEW`, `EQUIPMENT_EDIT`,
+  `RENTALS_CANCEL` (agregado con la cancelación de rentas, V16), `PAYMENTS_REGISTER`, `PAYMENTS_VOID`, `CALENDAR_VIEW`, `EQUIPMENT_VIEW`, `EQUIPMENT_EDIT`,
   `EQUIPMENT_STATUS`, `REPORTS_VIEW`, `AUDIT_VIEW`. `PAYMENTS_VOID` es exclusivo del superadmin y no se
   puede dar a un `USER`.
 - Los permisos de cada `USER` se guardan en `user_permissions`. Los de `SUPERADMIN` y `ADMIN` salen del rol.

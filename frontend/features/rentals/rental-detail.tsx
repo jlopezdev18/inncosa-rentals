@@ -10,11 +10,13 @@ import {
   Skeleton,
   Stack,
   Text,
+  Textarea,
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { IconAlertCircle, IconArrowLeft, IconCheck } from "@tabler/icons-react";
+import { IconAlertCircle, IconArrowLeft, IconBan, IconCheck } from "@tabler/icons-react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/auth-context";
@@ -31,7 +33,7 @@ import { RentalStatusBadge } from "./rental-status-badge";
 import { FinancialStatusBadge } from "./financial-status-badge";
 import { RentalPayments } from "./rental-payments";
 import { RentalExtensions } from "./rental-extensions";
-import { formatDate, formatMoney, formatQuantity, pricingTypes } from "./types";
+import { formatDate, formatMoney, formatQuantity, formatTimestamp, pricingTypes } from "./types";
 import styles from "./rental-detail.module.css";
 
 export function RentalDetail({
@@ -55,6 +57,8 @@ export function RentalDetail({
   );
   const queryClient = useQueryClient();
   const [opened, { open, close }] = useDisclosure();
+  const [cancelOpened, cancelDialog] = useDisclosure();
+  const [cancelReason, setCancelReason] = useState("");
   const confirmation = useMutation({
     mutationFn: () => rentalsApi.confirm(id),
     onSuccess: async (saved) => {
@@ -79,6 +83,26 @@ export function RentalDetail({
         color: "red",
       }),
   });
+  const cancellation = useMutation({
+    mutationFn: () => rentalsApi.cancel(id, cancelReason.trim()),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(rentalKeys.detail(id), saved);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: rentalKeys.list, refetchType: "none" }),
+        queryClient.invalidateQueries({ queryKey: reportKeys.all }),
+        queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
+      ]);
+      cancelDialog.close();
+      setCancelReason("");
+      notifications.show({
+        title: "Renta cancelada",
+        message: "Las máquinas quedaron libres en esas fechas.",
+        color: "green",
+        icon: <IconCheck size={18} />,
+      });
+    },
+  });
+  const busy = confirmation.isPending || cancellation.isPending;
   if (query.isPending)
     return (
       <Stack role="status" aria-label="Cargando renta">
@@ -122,6 +146,9 @@ export function RentalDetail({
     return <RentalForm key={rental.id} rental={rental} />;
   const shortReference = rental.id.replace(/-/g, "").slice(0, 8).toUpperCase();
   const hasActions = rental.status === "DRAFT" && (can("RENTALS_CREATE") || can("RENTALS_EDIT"));
+  // Once a machine has gone out the rental ends with its return, not a cancellation; the API enforces it too.
+  const cancellable = (rental.status === "DRAFT" || rental.status === "RESERVED") && can("RENTALS_CANCEL");
+  const cancelledPaid = rental.status === "CANCELLED" && rental.totalPaid > 0;
   const conflicts = hasActions ? (availability.data ?? []) : [];
   const occupied = conflicts.length > 0;
   return (
@@ -132,7 +159,7 @@ export function RentalDetail({
           href="/rentals"
           variant="subtle"
           leftSection={<IconArrowLeft size={16} />}
-          disabled={confirmation.isPending}
+          disabled={busy}
           px={0}
         >
           Rentas
@@ -154,6 +181,24 @@ export function RentalDetail({
           pagos registrados.
         </Alert>
       ) : null}
+      {rental.status === "CANCELLED" ? (
+        <Alert color="gray" title="Renta cancelada" icon={<IconBan size={18} />}>
+          <Stack gap={4}>
+            {rental.cancellationReason ? <Text size="sm">{rental.cancellationReason}</Text> : null}
+            {rental.cancelledAt ? (
+              <Text size="xs" c="dimmed">
+                {rental.cancelledBy} · {formatTimestamp(rental.cancelledAt)}
+              </Text>
+            ) : null}
+            {cancelledPaid ? (
+              <Text size="sm">
+                Se recibieron {formatMoney(rental.totalPaid)} y los pagos se conservan. Si devolviste el dinero,
+                el superadmin puede anularlos.
+              </Text>
+            ) : null}
+          </Stack>
+        </Alert>
+      ) : null}
       {confirmation.isError ? (
         <Alert
           color="red"
@@ -165,15 +210,18 @@ export function RentalDetail({
         </Alert>
       ) : null}
       <section className={styles.money} aria-label="Resumen de pagos">
-        <Box className={styles.balance}>
-          <Group gap="sm" justify="space-between" wrap="nowrap">
-            <Text size="sm" c="dimmed">Saldo pendiente</Text>
-            <FinancialStatusBadge status={rental.financialStatus} />
-          </Group>
-          <Text className={`${styles.balanceAmount} money`}>
-            {formatMoney(rental.pendingBalance)}
-          </Text>
-        </Box>
+        {rental.status !== "CANCELLED" ? (
+          // A cancelled rental owes nothing, so its balance is not shown.
+          <Box className={styles.balance}>
+            <Group gap="sm" justify="space-between" wrap="nowrap">
+              <Text size="sm" c="dimmed">Saldo pendiente</Text>
+              <FinancialStatusBadge status={rental.financialStatus} />
+            </Group>
+            <Text className={`${styles.balanceAmount} money`}>
+              {formatMoney(rental.pendingBalance)}
+            </Text>
+          </Box>
+        ) : null}
         <dl className={styles.breakdown}>
           <div><dt>Renta</dt><dd className="money">{formatMoney(rental.rentalSubtotal)}</dd></div>
           {rental.extensionTotal > 0 ? (
@@ -226,6 +274,23 @@ export function RentalDetail({
         conflicts={conflicts}
         title="No se puede confirmar la reserva"
       />
+      {cancellable ? (
+        <Group justify="center">
+          <Button
+            variant="subtle"
+            color="red"
+            leftSection={<IconBan size={16} />}
+            disabled={busy}
+            onClick={() => {
+              cancellation.reset();
+              setCancelReason("");
+              cancelDialog.open();
+            }}
+          >
+            {rental.status === "DRAFT" ? "Cancelar borrador" : "Cancelar reserva"}
+          </Button>
+        </Group>
+      ) : null}
       {hasActions ? (
         <div className={styles.actionBar}>
           {editable ? (
@@ -233,7 +298,7 @@ export function RentalDetail({
               component={Link}
               href={`/rentals/${id}/edit`}
               variant="default"
-              disabled={confirmation.isPending}
+              disabled={busy}
             >
               Editar borrador
             </Button>
@@ -244,7 +309,7 @@ export function RentalDetail({
               open();
             }}
             loading={confirmation.isPending}
-            disabled={occupied}
+            disabled={occupied || cancellation.isPending}
             title={occupied ? "Hay máquinas ocupadas en esas fechas" : undefined}
           >
             Confirmar reserva
@@ -293,6 +358,66 @@ export function RentalDetail({
             </Button>
           </Group>
         </Stack>
+      </Modal>
+      <Modal
+        opened={cancelOpened}
+        onClose={() => {
+          if (!cancellation.isPending) cancelDialog.close();
+        }}
+        title={rental.status === "DRAFT" ? "Cancelar borrador" : "Cancelar reserva"}
+        centered
+        closeOnClickOutside={!cancellation.isPending}
+        closeOnEscape={!cancellation.isPending}
+        withCloseButton={!cancellation.isPending}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (cancelReason.trim() && !cancellation.isPending) cancellation.mutate();
+          }}
+        >
+          <Stack>
+            <Text>
+              {rental.items.length === 1 ? "La máquina quedará libre" : `Las ${rental.items.length} máquinas quedarán libres`}{" "}
+              en esas fechas y la renta ya no se podrá editar, confirmar ni cobrar. Se conservará en el historial.
+            </Text>
+            {rental.totalPaid > 0 ? (
+              <Alert color="yellow">
+                Esta renta tiene {formatMoney(rental.totalPaid)} en pagos recibidos. Se conservarán; si devuelves
+                el dinero, el superadmin puede anularlos después.
+              </Alert>
+            ) : null}
+            {cancellation.isError ? (
+              <Alert color="red" role="alert">
+                {cancellation.error.message}
+              </Alert>
+            ) : null}
+            <Textarea
+              label="Motivo de la cancelación"
+              withAsterisk
+              required
+              autosize
+              minRows={2}
+              maxLength={2000}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.currentTarget.value)}
+              disabled={cancellation.isPending}
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={cancelDialog.close} disabled={cancellation.isPending}>
+                Volver
+              </Button>
+              <Button
+                color="red"
+                type="submit"
+                loading={cancellation.isPending}
+                disabled={!cancelReason.trim()}
+              >
+                {rental.status === "DRAFT" ? "Cancelar borrador" : "Cancelar reserva"}
+              </Button>
+            </Group>
+          </Stack>
+        </form>
       </Modal>
     </Stack>
   );

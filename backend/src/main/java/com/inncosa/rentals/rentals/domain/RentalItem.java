@@ -110,6 +110,11 @@ public class RentalItem {
         updatedAt = now;
         updatedBy = user;
     }
+    void cancel(Instant now, String user) {
+        status = RentalStatus.CANCELLED;
+        updatedAt = now;
+        updatedBy = user;
+    }
     public void requireExtendable() {
         if (actualReturnDate != null || (status != RentalStatus.RESERVED && status != RentalStatus.ACTIVE && status != RentalStatus.OVERDUE)) {
             throw new ConflictException("Solo se pueden extender máquinas reservadas, activas o atrasadas sin devolución");

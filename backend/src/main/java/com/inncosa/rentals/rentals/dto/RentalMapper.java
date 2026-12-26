@@ -19,6 +19,7 @@ public class RentalMapper {
                         item.getStartDate(), item.getExpectedReturnDate(), item.getActualReturnDate(), item.getStatus(),
                         item.getExtensions().stream().map(RentalExtensionResponse::from).toList(),
                         item.getCreatedAt(), item.getCreatedBy(), item.getUpdatedAt(), item.getUpdatedBy())).toList(),
-                rental.getCreatedAt(), rental.getCreatedBy(), rental.getUpdatedAt(), rental.getUpdatedBy());
+                rental.getCreatedAt(), rental.getCreatedBy(), rental.getUpdatedAt(), rental.getUpdatedBy(),
+                rental.getCancelledAt(), rental.getCancelledBy(), rental.getCancellationReason());
     }
 }

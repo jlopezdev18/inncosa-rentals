@@ -35,4 +35,8 @@ public class RentalController {
     }
     @PostMapping("/{id}/confirm")
     public RentalResponse confirm(@PathVariable UUID id) { return service.confirm(id); }
+    @PostMapping("/{id}/cancel")
+    public RentalResponse cancel(@PathVariable UUID id, @Valid @RequestBody RentalCancelRequest request) {
+        return service.cancel(id, request);
+    }
 }

@@ -113,6 +113,16 @@ public class RentalService {
         return mapper.toResponse(rental);
     }
 
+    @Transactional
+    public RentalResponse cancel(UUID id, RentalCancelRequest request) {
+        Rental rental = locked(id);
+        var previous = BusinessAuditSnapshots.rental(rental);
+        rental.cancel(request.reason(), clock.instant(), CurrentActor.name());
+        // Records nothing when repeating a cancellation, since nothing changed.
+        audit.record(AuditAction.CANCEL, AuditEntityType.RENTAL, id, null, id, previous, BusinessAuditSnapshots.rental(rental));
+        return mapper.toResponse(rental);
+    }
+
     private List<RentalItem> buildItems(Rental rental, RentalRequest request, Instant now) {
         Set<UUID> ids = request.items().stream().map(RentalItemRequest::equipmentId).collect(Collectors.toSet());
         if (ids.size() != request.items().size()) {
