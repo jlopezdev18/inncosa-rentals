@@ -11,6 +11,8 @@ public enum Permission {
     RENTALS_VIEW,
     RENTALS_CREATE,
     RENTALS_EDIT,
+    /** Cancel a draft or a reservation that has not gone out. */
+    RENTALS_CANCEL,
     PAYMENTS_REGISTER,
     /** Only the superadmin has it; it cannot be granted. */
     PAYMENTS_VOID,

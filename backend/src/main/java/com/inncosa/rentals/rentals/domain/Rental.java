@@ -38,6 +38,12 @@ public class Rental {
     private Instant updatedAt;
     @Column(name = "updated_by", nullable = false, length = 120)
     private String updatedBy;
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+    @Column(name = "cancelled_by", length = 120)
+    private String cancelledBy;
+    @Column(name = "cancellation_reason", length = 2000)
+    private String cancellationReason;
 
     protected Rental() { }
 
@@ -55,7 +61,8 @@ public class Rental {
 
     public void requireDraft() {
         if (status != RentalStatus.DRAFT) {
-            throw new ConflictException("La renta confirmada no se puede editar");
+            throw new ConflictException(status == RentalStatus.CANCELLED
+                    ? "La renta cancelada no se puede editar" : "La renta confirmada no se puede editar");
         }
     }
 
@@ -96,6 +103,29 @@ public class Rental {
         touch(now, user);
     }
 
+    /**
+     * Frees the machines' dates. Only a draft or a reservation can be cancelled: once a machine has gone
+     * out, the rental ends with its return. Recorded payments are kept; voiding them is a separate step.
+     * Repeating the same cancellation changes nothing.
+     */
+    public void cancel(String reason, Instant now, String user) {
+        if (status == RentalStatus.CANCELLED) {
+            if (cancellationReason != null && !cancellationReason.equals(reason)) {
+                throw new ConflictException("La renta ya fue cancelada con otro motivo");
+            }
+            return;
+        }
+        if (status != RentalStatus.DRAFT && status != RentalStatus.RESERVED) {
+            throw new ConflictException("Solo se pueden cancelar borradores y reservas; una renta entregada se cierra con su devolución");
+        }
+        items.forEach(item -> item.cancel(now, user));
+        status = RentalStatus.CANCELLED;
+        cancelledAt = now;
+        cancelledBy = user;
+        cancellationReason = reason;
+        touch(now, user);
+    }
+
     public void touch(Instant now, String user) { updatedAt = now; updatedBy = user; }
     public BigDecimal getSubtotal() {
         return items.stream().map(RentalItem::getAgreedPrice).reduce(new BigDecimal("0.00"), BigDecimal::add);
@@ -129,4 +159,7 @@ public class Rental {
     public String getCreatedBy() { return createdBy; }
     public Instant getUpdatedAt() { return updatedAt; }
     public String getUpdatedBy() { return updatedBy; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public String getCancelledBy() { return cancelledBy; }
+    public String getCancellationReason() { return cancellationReason; }
 }

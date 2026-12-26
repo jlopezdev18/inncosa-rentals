@@ -42,6 +42,7 @@ export const rentalsApi = {
   update: (id: string, values: RentalRequest) => request<Rental>(`${url}/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(values) }),
   availability: (items: AvailabilityWindow[], signal?: AbortSignal) => request<{ conflicts: AvailabilityConflict[] }>(`${url}/availability`, { method: 'POST', body: JSON.stringify({ items }), signal }),
   confirm: (id: string) => request<Rental>(`${url}/${encodeURIComponent(id)}/confirm`, { method: 'POST' }),
+  cancel: (id: string, reason: string) => request<Rental>(`${url}/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
   pay: (id: string, values: PaymentRequest) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(values) }),
   voidPayment: (id: string, paymentId: string, reason: string) => request<Payment>(`${url}/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`, { method: 'POST', body: JSON.stringify({ reason }) }),
   extend: (id: string, itemId: string, values: ExtensionRequest) => request<RentalExtension>(`${url}/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/extensions`, { method: 'POST', body: JSON.stringify(values) }),

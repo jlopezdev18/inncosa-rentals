@@ -54,7 +54,11 @@ class RentalFinanceMigrationIntegrationTest extends AbstractPostgresIntegrationT
         var maintenanceBefore = jdbc.queryForMap("select * from mvp011_012_upgrade.maintenance_periods");
         Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema)
                 .locations("classpath:db/migration").load().migrate();
-        assertThat(jdbc.queryForMap("select * from mvp011_012_upgrade.rentals where id = ?", rental)).isEqualTo(rentalBefore);
+        // Later migrations may add columns (V16: cancellation details); existing values must not change.
+        var rentalAfter = jdbc.queryForMap("select * from mvp011_012_upgrade.rentals where id = ?", rental);
+        assertThat(rentalAfter).containsAllEntriesOf(rentalBefore);
+        assertThat(rentalAfter).containsEntry("cancelled_at", null).containsEntry("cancelled_by", null)
+                .containsEntry("cancellation_reason", null);
         assertThat(jdbc.queryForMap("select * from mvp011_012_upgrade.rental_items where id = ?", item)).isEqualTo(itemBefore);
         assertThat(jdbc.queryForMap("select * from mvp011_012_upgrade.maintenance_periods")).isEqualTo(maintenanceBefore);
         for (String table : new String[]{"payments", "rental_extensions", "payment_void_audits"}) {

@@ -290,6 +290,27 @@ Confirmaciones concurrentes y mantenimiento se serializan mediante bloqueos de m
 La confirmacion cambia renta e items; conserva el estado global de la maquina.
 Pagos, estados financieros, entregas, devoluciones y extensiones se implementaran por separado.
 
+### `POST /api/v1/rentals/{id}/cancel`
+
+Cancela un borrador (`DRAFT`) o una reserva (`RESERVED`). Requiere el permiso `RENTALS_CANCEL`
+(SUPERADMIN y ADMIN lo tienen; a un USER se le puede otorgar).
+
+```json
+{"reason":"El cliente desistió"}
+```
+
+`reason` es obligatorio, se recorta y admite hasta 2000 caracteres. La renta y sus items pasan a `CANCELLED`,
+lo que libera sus fechas en disponibilidad y calendario. La respuesta es la renta completa con `cancelledAt`,
+`cancelledBy` y `cancellationReason` (nulos si no está cancelada). Se registra una auditoría `CANCEL`.
+
+Los pagos registrados se conservan tal cual: siguen en pagos recibidos e ingresos, y el superadmin puede
+anularlos si se devolvió el dinero. Una renta cancelada no acepta pagos nuevos, edición ni confirmación (`409`)
+y no aparece como deuda en saldos pendientes.
+
+Repetir la cancelación con el mismo motivo devuelve `200` sin cambios; con otro motivo, `409`.
+Errores: `400` sin motivo o con más de 2000 caracteres; `404` renta inexistente; `409` si la renta está
+`ACTIVE`, `OVERDUE` o `RETURNED` (una renta entregada se cierra con su devolución).
+
 ### Conflictos de disponibilidad (`409`)
 
 Se conservan `status`, `error`, `message`, `path` y `timestamp`. Solo los conflictos de disponibilidad agregan

@@ -28,6 +28,7 @@ export const permissionModules: PermissionModule[] = [
       { permission: 'RENTALS_VIEW', label: 'Ver rentas', description: 'Lista y detalle de las rentas.' },
       { permission: 'RENTALS_CREATE', label: 'Crear rentas', description: 'Registrar una renta nueva.' },
       { permission: 'RENTALS_EDIT', label: 'Editar rentas', description: 'Fechas, máquinas, notas y extensiones.' },
+      { permission: 'RENTALS_CANCEL', label: 'Cancelar rentas', description: 'Cancelar un borrador o una reserva que no ha salido.' },
       { permission: 'PAYMENTS_REGISTER', label: 'Registrar pagos', description: 'Abonos y pagos de una renta.' },
       { permission: 'PAYMENTS_VOID', label: 'Anular pagos', description: 'Revertir un pago registrado.', superadminOnly: true },
     ],

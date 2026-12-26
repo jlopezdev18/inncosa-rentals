@@ -131,6 +131,8 @@ public class SecurityConfig {
                     authorize.requestMatchers(HttpMethod.POST, "/api/v1/rentals").hasAuthority(perm(Permission.RENTALS_CREATE));
                     authorize.requestMatchers(HttpMethod.POST, "/api/v1/rentals/availability", "/api/v1/rentals/*/confirm")
                             .hasAnyAuthority(perms(Permission.RENTALS_CREATE, Permission.RENTALS_EDIT));
+                    authorize.requestMatchers(HttpMethod.POST, "/api/v1/rentals/*/cancel")
+                            .hasAuthority(perm(Permission.RENTALS_CANCEL));
                     authorize.requestMatchers("/api/v1/rentals/**").hasAuthority(perm(Permission.RENTALS_EDIT));
 
                     authorize.requestMatchers(HttpMethod.GET, "/api/v1/calendar").hasAuthority(perm(Permission.CALENDAR_VIEW));
