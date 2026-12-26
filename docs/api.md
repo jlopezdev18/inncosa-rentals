@@ -3,7 +3,7 @@
 Documento de diseno de la API.
 
 Estado: se documentan los endpoints reales de maquinas, clientes, rentas, disponibilidad,
-pagos, extensiones, reportes basicos (MVP-016) y fotografias privadas (MVP-015).
+pagos, extensiones, reportes basicos (MVP-016), fotografias privadas (MVP-015) y notificaciones push (MVP-019).
 
 ## Autenticación, usuarios y permisos (decisiones 0007 y 0008)
 
@@ -688,3 +688,19 @@ no disponible y `403` si la API de fotografias esta deshabilitada.
 `app.security.public-photos-api` se habilita solo en local/test. Fuera de esos perfiles
 permanece deshabilitada hasta integrar Cognito en MVP-017. Las reglas fotográficas se
 aplican antes que las reglas amplias de maquinas y rentas. El actor local es `system`.
+
+## Notificaciones push (MVP-019, decisión 0009)
+
+Todas necesitan sesión, con cualquier rol. Cada usuario gestiona solo los navegadores que él activó.
+
+| Método y ruta | Qué hace |
+| --- | --- |
+| `GET /api/v1/notifications/push/config` | `{enabled, publicKey}`. `publicKey` es el `applicationServerKey` para `PushManager.subscribe`; `enabled` es false mientras el servidor no tiene llaves VAPID. |
+| `PUT /api/v1/notifications/push/subscription` | Cuerpo: el `PushSubscription.toJSON()` del navegador, `{endpoint, keys: {p256dh, auth}}`. Guarda el navegador para el usuario (si era de otro usuario, pasa a este). `204`. |
+| `DELETE /api/v1/notifications/push/subscription` `{endpoint}` | Desactiva ese navegador si es del usuario; si no, no hace nada. `204`. |
+| `POST /api/v1/notifications/push/test` | Envía una notificación de prueba a los navegadores del usuario. `{delivered}`. |
+
+Errores: `400` si el endpoint no es `https` de un servicio de push conocido o las llaves no son válidas, y
+`409` si push no está configurado o, en la prueba, si el usuario no tiene navegadores activados.
+
+El mensaje que recibe el service worker es `{title, body, url, tag}`. `url` siempre es una ruta de la app.

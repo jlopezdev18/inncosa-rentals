@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useMemo } from 'react';
 
+import { disablePushBeforeLogout } from '@/features/notifications/push';
+
 import { authApi } from './api';
 import type { CurrentUser, Permission } from './types';
 
@@ -41,6 +43,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      // While the session still exists: the next person on this device must not get this user's notifications.
+      await disablePushBeforeLogout();
       await authApi.logout();
     } finally {
       // Nothing of the previous user's data may stay in memory for the next one.

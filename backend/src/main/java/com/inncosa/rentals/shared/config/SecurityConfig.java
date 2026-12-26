@@ -80,6 +80,10 @@ public class SecurityConfig {
                     if (access.publicPhotosApi()) photos.permitAll();
                     else photos.hasAnyRole(ALL_ROLES);
 
+                    // Push notifications: each user manages their own browsers; who is notified of what is
+                    // decided when sending (PushNotifier).
+                    authorize.requestMatchers("/api/v1/notifications/push/**").hasAnyRole(ALL_ROLES);
+
                     if (access.publicEquipmentApi()) {
                         authorize.requestMatchers("/api/v1/equipment/**").permitAll();
                     }

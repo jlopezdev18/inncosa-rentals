@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +27,17 @@ public class RentalExtensionService {
     private final Clock clock;
     private final ZoneId zone;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     public RentalExtensionService(RentalRepository rentals, AvailabilityService availability, Clock clock,
-            @Value("${app.time-zone:America/Tegucigalpa}") String zone, AuditService audit) {
+            @Value("${app.time-zone:America/Tegucigalpa}") String zone, AuditService audit,
+            ApplicationEventPublisher events) {
         this.rentals = rentals;
         this.availability = availability;
         this.clock = clock;
         this.zone = ZoneId.of(zone);
         this.audit = audit;
+        this.events = events;
     }
     @Transactional(readOnly = true)
     public List<RentalExtensionResponse> list(UUID rentalId, UUID itemId) {
@@ -73,6 +77,8 @@ public class RentalExtensionService {
                 new AuditSnapshot(), BusinessAuditSnapshots.extension(extension, item));
         audit.record(AuditAction.UPDATE, AuditEntityType.RENTAL, rentalId, item.getEquipment().getId(), rentalId,
                 previous, BusinessAuditSnapshots.rental(rental));
+        events.publishEvent(new RentalExtendedEvent(rentalId, extension.getId(), rental.getClient().getName(),
+                machine.getCode(), machine.getName(), extension.getNewReturnDate(), user));
         return RentalExtensionResponse.from(extension);
     }
     private RentalItem item(Rental rental, UUID itemId) {

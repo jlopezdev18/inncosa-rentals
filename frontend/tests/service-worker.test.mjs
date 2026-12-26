@@ -34,10 +34,18 @@ function harness(fetchImpl = async () => new Response('online')) {
   class WorkerRequest extends Request {
     constructor(url, options) { super(new URL(url, origin), options); }
   }
+  const shown = [];
+  const opened = [];
+  const windows = [];
   runInNewContext(workerSource, {
     self: {
       location: { origin },
-      clients: { async claim() { claimed = true; } },
+      registration: { async showNotification(title, options) { shown.push({ title, options }); } },
+      clients: {
+        async claim() { claimed = true; },
+        async matchAll() { return windows; },
+        async openWindow(url) { opened.push(url); return null; },
+      },
       addEventListener(name, handler) { handlers.set(name, handler); },
     },
     caches: {
@@ -49,7 +57,24 @@ function harness(fetchImpl = async () => new Response('online')) {
     async fetch(request) { fetchCalls.push(request); return fetchImpl(request); },
   });
   return {
-    stored, fetchCalls, deleted,
+    stored, fetchCalls, deleted, shown, opened, windows,
+    /** Delivers a push whose payload is this text, or none when undefined. */
+    async push(payload) {
+      let pending;
+      const data = payload === undefined ? null : { json: () => JSON.parse(payload) };
+      handlers.get('push')({ data, waitUntil(value) { pending = value; } });
+      await pending;
+    },
+    async click(data) {
+      let pending;
+      let closed = false;
+      handlers.get('notificationclick')({
+        notification: { data, close() { closed = true; } },
+        waitUntil(value) { pending = value; },
+      });
+      await pending;
+      return closed;
+    },
     get claimed() { return claimed; },
     set cacheNames(names) { cacheNames = names; },
     set installError(error) { installError = error; },
@@ -140,4 +165,57 @@ test('activation removes only old Inncosa caches and claims clients', async () =
   await worker.lifecycle('activate');
   assert.deepEqual(worker.deleted, ['inncosa-pwa-v1']);
   assert.equal(worker.claimed, true);
+});
+
+test('a push shows the notification the backend sent', async () => {
+  const worker = harness();
+  await worker.push(JSON.stringify({ title: 'Devolución hoy', body: 'Constructora Díaz · EQ-1 Taladro', url: '/rentals/abc', tag: 'rental-abc-due' }));
+  assert.equal(worker.shown.length, 1);
+  assert.equal(worker.shown[0].title, 'Devolución hoy');
+  assert.equal(worker.shown[0].options.body, 'Constructora Díaz · EQ-1 Taladro');
+  assert.equal(worker.shown[0].options.tag, 'rental-abc-due');
+  assert.equal(worker.shown[0].options.icon, '/icons/icon-192.png');
+  assert.equal(worker.shown[0].options.data.url, '/rentals/abc');
+});
+
+test('a push without a readable payload still shows a notification', async () => {
+  for (const payload of [undefined, 'not json', 'null', '{"title":5,"url":"https://evil.example"}']) {
+    const worker = harness();
+    await worker.push(payload);
+    assert.equal(worker.shown.length, 1, String(payload));
+    assert.equal(worker.shown[0].title, 'Inncosa Rentas');
+    assert.equal(worker.shown[0].options.data.url, '/');
+    assert.equal('tag' in worker.shown[0].options, false);
+  }
+});
+
+test('tapping a notification opens its page inside the app only', async () => {
+  const worker = harness();
+  assert.equal(await worker.click({ url: '/rentals/abc' }), true);
+  await worker.click({ url: '//evil.example/x' });
+  await worker.click({ url: 'https://evil.example/' });
+  await worker.click(undefined);
+  assert.deepEqual(worker.opened, [`${origin}/rentals/abc`, `${origin}/`, `${origin}/`, `${origin}/`]);
+});
+
+test('tapping a notification reuses an open window of the app', async () => {
+  const worker = harness();
+  const focused = [];
+  const navigated = [];
+  const appWindow = {
+    url: `${origin}/calendar`,
+    async focus() { focused.push(this.url); return this; },
+    async navigate(url) { navigated.push(url); return { url, focus: async () => { focused.push(url); } }; },
+  };
+  const otherSite = { url: 'https://other.example/', async focus() { throw new Error('not ours'); }, async navigate() { throw new Error('not ours'); } };
+  worker.windows.push(otherSite, appWindow);
+  await worker.click({ url: '/rentals/abc' });
+  assert.deepEqual(navigated, [`${origin}/rentals/abc`]);
+  assert.deepEqual(focused, [`${origin}/rentals/abc`]);
+  assert.deepEqual(worker.opened, []);
+
+  worker.windows.length = 0;
+  worker.windows.push({ url: `${origin}/rentals/abc`, async focus() { focused.push('exact'); }, async navigate() { throw new Error('unused'); } });
+  await worker.click({ url: '/rentals/abc' });
+  assert.equal(focused.at(-1), 'exact');
 });

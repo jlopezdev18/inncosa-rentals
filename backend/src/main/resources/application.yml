@@ -55,6 +55,15 @@ app:
     public-reports-api: false
     public-calendar-api: false
     public-photos-api: false
+  # Web Push. Off while the VAPID keys are empty. Generate them once per environment (see
+  # docs/local-development.md); changing them makes every browser subscribe again.
+  push:
+    vapid-public-key: ${PUSH_VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${PUSH_VAPID_PRIVATE_KEY:}
+    # mailto: or https: contact for the push services. Empty uses app.auth.public-url.
+    subject: ${PUSH_SUBJECT:}
+    # Return reminders: every hour from 7:00 to 20:00 in app.time-zone. "-" turns them off.
+    reminders-cron: ${PUSH_REMINDERS_CRON:0 0 7-20 * * *}
   photos:
     bucket: ${S3_PHOTOS_BUCKET:inncosa-rentals-local}
     region: ${AWS_REGION:us-east-1}

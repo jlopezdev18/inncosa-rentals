@@ -228,7 +228,8 @@ new_end_date >= existing_start_date
 - La PWA se implementará con APIs estándar del navegador.
 - No se usará Serwist ni `next-pwa`.
 - El MVP incluirá PWA instalable y caché básico.
-- Las notificaciones push forman parte del alcance aprobado.
+- Las notificaciones push forman parte del alcance aprobado. Se envían con Web Push estándar (decisión 0009):
+  devolución hoy, devolución mañana, devolución vencida y renta extendida.
 - El funcionamiento offline completo se implementará al final del proyecto.
 
 ## Requerimientos no funcionales
